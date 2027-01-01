@@ -12807,6 +12807,36 @@ var MonitorUp = createLucideIcon("monitor-up", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Monitor = createLucideIcon("monitor", [
+	["rect", {
+		width: "20",
+		height: "14",
+		x: "2",
+		y: "3",
+		rx: "2",
+		key: "48i651"
+	}],
+	["line", {
+		x1: "8",
+		x2: "16",
+		y1: "21",
+		y2: "21",
+		key: "1svkeh"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12",
+		y1: "17",
+		y2: "21",
+		key: "vw1qmm"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Moon = createLucideIcon("moon", [["path", {
 	d: "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401",
 	key: "kfwtm"
@@ -14419,7 +14449,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/app/dist/esm/index.js
-var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-BxtsVrKG.js").then((m) => new m.AppWeb()), []) });
+var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-D6Mm0MN0.js").then((m) => new m.AppWeb()), []) });
 // node_modules/@capacitor/status-bar/dist/esm/definitions.js
 var Style;
 (function(Style) {
@@ -68732,6 +68762,19 @@ function subscribeDeviceDoc(rawDeviceId, onUpdate, onError) {
 		onError?.(err);
 	});
 }
+function subscribeAllDevices(onUpdate, onError) {
+	return onSnapshot(query(collection(screenShereDb, "devices"), where("scope", "==", DEVICE_SCOPE), limit(50)), (snap) => {
+		onUpdate(snap.docs.map((d) => mapDeviceDoc(d.id, d.data())).sort((a, b) => {
+			const aCalling = a.callState === "calling_web" ? 1 : 0;
+			const bCalling = b.callState === "calling_web" ? 1 : 0;
+			if (aCalling !== bCalling) return bCalling - aCalling;
+			return b.updatedAtMs - a.updatedAtMs;
+		}));
+	}, (err) => {
+		handleScreenShereError(err, FirestoreOperationType.LIST, "devices");
+		onError?.(err);
+	});
+}
 function subscribeDeviceAds(rawDeviceId, onUpdate, onError) {
 	const deviceId = sanitizePeerId(rawDeviceId);
 	return onSnapshot(query(collection(screenShereDb, "devices", deviceId, "ads"), where("deviceId", "==", deviceId), limit(20)), (snap) => {
@@ -68769,6 +68812,28 @@ async function setDeviceAdActive(rawDeviceId, rawAdId, active) {
 	} catch (err) {
 		handleScreenShereError(err, FirestoreOperationType.UPDATE, `devices/${deviceId}/ads/${adId}`);
 	}
+}
+function subscribeProfileOverrides(onUpdate, onError) {
+	return onSnapshot(query(collection(screenShereDb, "profile_overrides"), where("scope", "==", DEVICE_SCOPE), limit(100)), (snap) => {
+		const map = {};
+		for (const d of snap.docs) {
+			const data = d.data();
+			map[d.id] = {
+				profileId: String(data.profileId || d.id),
+				scope: DEVICE_SCOPE,
+				name: String(data.name || ""),
+				caption: String(data.caption || ""),
+				avatarUrl: String(data.avatarUrl || ""),
+				videoUrl: String(data.videoUrl || ""),
+				videoFileName: String(data.videoFileName || ""),
+				updatedAtMs: timestampToMs(data.updatedAt)
+			};
+		}
+		onUpdate(map);
+	}, (err) => {
+		handleScreenShereError(err, FirestoreOperationType.LIST, "profile_overrides");
+		onError?.(err);
+	});
 }
 async function startScreenShareBroadcast(localStream, callbacks = {}) {
 	const roomCode = generateRoomCode();
@@ -68811,7 +68876,17 @@ async function startScreenShareBroadcast(localStream, callbacks = {}) {
 		if (stopped) return;
 		const pc = new RTCPeerConnection(RTC_SERVERS);
 		peerConnections.set(viewerId, pc);
-		for (const track of localStream.getTracks()) pc.addTrack(track, localStream);
+		for (const track of localStream.getTracks()) {
+			const sender = pc.addTrack(track, localStream);
+			if (track.kind === "video") try {
+				const params = sender.getParameters();
+				if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+				params.encodings[0].maxBitrate = 25e5;
+				params.encodings[0].maxFramerate = 24;
+				params.degradationPreference = "maintain-resolution";
+				sender.setParameters(params).catch(() => void 0);
+			} catch {}
+		}
 		if (localStream.getAudioTracks().length === 0) pc.addTransceiver("audio", { direction: "sendrecv" });
 		if (localStream.getVideoTracks().length === 0) pc.addTransceiver("video", { direction: "sendrecv" });
 		const remoteMedia = new MediaStream();
@@ -68936,7 +69011,10 @@ async function joinScreenRoomAsViewer(rawRoomCode, callbacks) {
 	const roomCode = rawRoomCode.trim().toUpperCase();
 	if (!isValidRoomCode(roomCode)) {
 		callbacks.onNotFound();
-		return { disconnect: async () => void 0 };
+		return {
+			replaceLocalTrack: async () => void 0,
+			disconnect: async () => void 0
+		};
 	}
 	const roomRef = Ye(screenShereDb, "screen_rooms", roomCode);
 	let roomSnap;
@@ -68944,11 +69022,17 @@ async function joinScreenRoomAsViewer(rawRoomCode, callbacks) {
 		roomSnap = await getDoc(roomRef);
 	} catch (err) {
 		callbacks.onError(err);
-		return { disconnect: async () => void 0 };
+		return {
+			replaceLocalTrack: async () => void 0,
+			disconnect: async () => void 0
+		};
 	}
 	if (!roomSnap.exists() || roomSnap.data()?.status === "ended") {
 		callbacks.onNotFound();
-		return { disconnect: async () => void 0 };
+		return {
+			replaceLocalTrack: async () => void 0,
+			disconnect: async () => void 0
+		};
 	}
 	const viewerId = generatePeerId("vwr");
 	const viewerRef = Ye(screenShereDb, "screen_rooms", roomCode, "viewers", viewerId);
@@ -68957,9 +69041,32 @@ async function joinScreenRoomAsViewer(rawRoomCode, callbacks) {
 	const seenOfferCands = /* @__PURE__ */ new Set();
 	let closed = false;
 	let answered = false;
-	if (callbacks.localAudioTrack) pc.addTrack(callbacks.localAudioTrack, new MediaStream([callbacks.localAudioTrack]));
-	else pc.addTransceiver("audio", { direction: "sendrecv" });
-	pc.addTransceiver("video", { direction: "recvonly" });
+	const localOutgoing = new MediaStream();
+	if (callbacks.localAudioTrack) localOutgoing.addTrack(callbacks.localAudioTrack);
+	if (callbacks.localVideoTrack) localOutgoing.addTrack(callbacks.localVideoTrack);
+	let localTracksBound = false;
+	const attachLocalTracks = async () => {
+		if (localTracksBound) return;
+		localTracksBound = true;
+		const transceivers = pc.getTransceivers();
+		if (callbacks.localAudioTrack) {
+			const audioTx = transceivers.find((t) => t.receiver?.track?.kind === "audio" || t.sender?.track?.kind === "audio");
+			if (audioTx?.sender) {
+				await audioTx.sender.replaceTrack(callbacks.localAudioTrack).catch(() => void 0);
+				if (audioTx.direction === "recvonly" || audioTx.direction === "inactive") audioTx.direction = "sendrecv";
+			} else pc.addTrack(callbacks.localAudioTrack, localOutgoing);
+		}
+		if (callbacks.localVideoTrack) {
+			const videoTx = transceivers.find((t) => t.receiver?.track?.kind === "video" || t.sender?.track?.kind === "video");
+			if (videoTx?.sender) {
+				await videoTx.sender.replaceTrack(callbacks.localVideoTrack).catch(() => void 0);
+				if (videoTx.direction === "recvonly" || videoTx.direction === "inactive") videoTx.direction = "sendrecv";
+			} else pc.addTrack(callbacks.localVideoTrack, localOutgoing);
+		}
+	};
+	pc.onconnectionstatechange = () => {
+		if (!closed) callbacks.onConnectionState?.(pc.connectionState);
+	};
 	pc.ontrack = (event) => {
 		if (!remoteStream.getTracks().some((t) => t.id === event.track.id)) remoteStream.addTrack(event.track);
 		const notify = () => callbacks.onStream(new MediaStream(remoteStream.getTracks()));
@@ -69025,6 +69132,7 @@ async function joinScreenRoomAsViewer(rawRoomCode, callbacks) {
 					type: "offer",
 					sdp: d.offerSdp
 				}));
+				await attachLocalTracks();
 				const answer = await pc.createAnswer();
 				await pc.setLocalDescription(answer);
 				await updateDoc(viewerRef, {
@@ -69039,18 +69147,25 @@ async function joinScreenRoomAsViewer(rawRoomCode, callbacks) {
 	}, (err) => {
 		if (!closed) callbacks.onError(err);
 	});
-	return { disconnect: async () => {
-		if (closed) return;
-		closed = true;
-		roomUnsub();
-		viewerUnsub();
-		offerCandUnsub();
-		pc.close();
-		await updateDoc(viewerRef, {
-			status: "closed",
-			updatedAt: serverTimestamp()
-		}).catch(() => void 0);
-	} };
+	return {
+		replaceLocalTrack: async (kind, track) => {
+			if (closed) return;
+			const tx = pc.getTransceivers().find((t) => t.receiver?.track?.kind === kind || t.sender?.track?.kind === kind);
+			if (tx?.sender) await tx.sender.replaceTrack(track).catch(() => void 0);
+		},
+		disconnect: async () => {
+			if (closed) return;
+			closed = true;
+			roomUnsub();
+			viewerUnsub();
+			offerCandUnsub();
+			pc.close();
+			await updateDoc(viewerRef, {
+				status: "closed",
+				updatedAt: serverTimestamp()
+			}).catch(() => void 0);
+		}
+	};
 }
 function playInboxPopSound() {
 	try {
@@ -69734,13 +69849,121 @@ function OfflineIndicator() {
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx(WifiOff, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Offline" })]
 	});
 }
+// src/lib/capacitorScreenBridge.ts
+var ScreenShare = registerPlugin("ScreenShare");
+function isNativeAndroidCapacitor() {
+	return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+}
+async function syncNativeDeviceId(deviceId) {
+	if (!isNativeAndroidCapacitor() || !deviceId) return;
+	try {
+		await ScreenShare.setDeviceId({ deviceId });
+	} catch {}
+}
+async function ensureNativeAudioPermission() {
+	if (!isNativeAndroidCapacitor()) return true;
+	try {
+		const res = await ScreenShare.ensureAudioPermission();
+		return Boolean(res?.granted);
+	} catch {
+		return false;
+	}
+}
+async function getNativeSharingState() {
+	if (!isNativeAndroidCapacitor()) return {
+		active: false,
+		callPhase: "calling_web",
+		micMuted: false,
+		roomCode: ""
+	};
+	try {
+		return await ScreenShare.getSharingState();
+	} catch {
+		return {
+			active: false,
+			callPhase: "calling_web",
+			micMuted: false,
+			roomCode: ""
+		};
+	}
+}
+async function startNativeScreenShareSession(options) {
+	await ScreenShare.startScreenShare(options);
+}
+async function stopNativeScreenShareSession() {
+	if (!isNativeAndroidCapacitor()) return;
+	await ScreenShare.stopScreenShare().catch(() => void 0);
+}
+async function setNativeMicMuted(muted) {
+	if (!isNativeAndroidCapacitor()) return muted;
+	try {
+		const res = await ScreenShare.setMicMuted({ muted });
+		return Boolean(res?.micMuted);
+	} catch {
+		return muted;
+	}
+}
+async function stopNativeRingtone(callId) {
+	if (!isNativeAndroidCapacitor()) return;
+	await ScreenShare.stopRingtone(callId ? { callId } : void 0).catch(() => void 0);
+}
+async function consumePendingNativeCallAction() {
+	if (!isNativeAndroidCapacitor()) return {};
+	try {
+		return await ScreenShare.consumePendingCallAction();
+	} catch {
+		return {};
+	}
+}
+async function subscribeNativeCallAction(onAction) {
+	if (!isNativeAndroidCapacitor()) return async () => void 0;
+	const handle = await ScreenShare.addListener("nativeCallAction", onAction);
+	return async () => {
+		await handle.remove().catch(() => void 0);
+	};
+}
+async function subscribeNativeSharingEvents(callbacks) {
+	if (!isNativeAndroidCapacitor()) return async () => void 0;
+	const stateHandle = await ScreenShare.addListener("sharingStateChanged", callbacks.onStateChanged);
+	const stopHandle = await ScreenShare.addListener("screenStopped", callbacks.onStopped);
+	return async () => {
+		await stateHandle.remove().catch(() => void 0);
+		await stopHandle.remove().catch(() => void 0);
+	};
+}
 // src/components/ScreenShereCallModal.tsx
-function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", roomCode, micMuted, isScreenMode, localStream, remoteStream, remoteAudioStream, errorText, language, onAcceptScreen, onAcceptCamera, onRetryScreenShare, onDecline, onToggleMic, onEnd }) {
+function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", roomCode, micMuted, isScreenMode, nativeActive = false, localStream, remoteStream, remoteAudioStream, fallbackVideoUrl, adminCallLink, errorText, language, onAcceptScreen, onAcceptCamera, onRetryScreenShare, onDecline, onToggleMic, onEnd }) {
 	const localVideoRef = import_react.useRef(null);
 	const remoteVideoRef = import_react.useRef(null);
 	const remoteAudioRef = import_react.useRef(null);
 	const [elapsedSec, setElapsedSec] = import_react.useState(0);
-	const hasRemoteVideo = Boolean(remoteStream?.getVideoTracks().some((t) => t.readyState === "live" && t.enabled));
+	const [hasLiveVideoTrack, setHasLiveVideoTrack] = import_react.useState(false);
+	const [copiedLink, setCopiedLink] = import_react.useState(false);
+	import_react.useEffect(() => {
+		if (!remoteStream) {
+			setHasLiveVideoTrack(false);
+			return;
+		}
+		const videoTracks = remoteStream.getVideoTracks();
+		const check = () => {
+			setHasLiveVideoTrack(videoTracks.some((t) => t.readyState === "live" && t.enabled && !t.muted));
+		};
+		check();
+		for (const t of videoTracks) {
+			t.addEventListener("unmute", check);
+			t.addEventListener("mute", check);
+			t.addEventListener("ended", check);
+		}
+		return () => {
+			for (const t of videoTracks) {
+				t.removeEventListener("unmute", check);
+				t.removeEventListener("mute", check);
+				t.removeEventListener("ended", check);
+			}
+		};
+	}, [remoteStream]);
+	const hasRemoteVideo = hasLiveVideoTrack;
+	const showFallbackVideo = !hasRemoteVideo && Boolean(fallbackVideoUrl) && phase === "live";
 	const effectiveRemoteAudio = remoteStream || remoteAudioStream;
 	import_react.useEffect(() => {
 		if (remoteVideoRef.current) {
@@ -69771,7 +69994,7 @@ function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", room
 		}, 1e3);
 		return () => window.clearInterval(id);
 	}, [phase]);
-	const supportsScreen = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
+	const supportsScreen = isNativeAndroidCapacitor() || typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
 	const isBn = language === "bn";
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "fixed inset-0 z-[78] flex flex-col justify-between bg-[#0B1628] text-white overflow-hidden select-none",
@@ -69792,6 +70015,14 @@ function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", room
 				muted: true,
 				className: "absolute inset-0 h-full w-full object-cover",
 				"data-testid": "admin-remote-video"
+			}) : showFallbackVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
+				src: fallbackVideoUrl,
+				autoPlay: true,
+				playsInline: true,
+				loop: true,
+				muted: true,
+				className: "absolute inset-0 h-full w-full object-cover",
+				"data-testid": "admin-fallback-video"
 			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "absolute inset-0",
 				style: { background: "radial-gradient(circle at 50% 35%, rgba(37,99,235,0.42) 0%, rgba(15,23,42,0.92) 58%, rgba(8,14,28,1) 100%)" }
@@ -69818,7 +70049,7 @@ function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", room
 					]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex flex-col items-end gap-1.5 shrink-0",
-					children: [localStream && isScreenMode && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+					children: [(localStream || nativeActive) && isScreenMode && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 						className: "inline-flex items-center gap-1.5 rounded-md bg-rose-600/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "h-1.5 w-1.5 rounded-full bg-white animate-pulse" }), isBn ? "স্ক্রিন শেয়ার চালু" : "Sharing Screen"]
 					}), roomCode && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -69827,7 +70058,7 @@ function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", room
 					})]
 				})]
 			}),
-			!hasRemoteVideo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			!hasRemoteVideo && !showFallbackVideo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -69848,7 +70079,18 @@ function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", room
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "mt-2 max-w-xs text-sm text-sky-100/90 leading-relaxed",
-						children: phase === "incoming" ? supportsScreen ? isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করলে আপনার স্ক্রিন শেয়ার চালু হবে এবং এখানে অ্যাডমিনকে দেখা যাবে।" : "Incoming Admin video call — answering starts screen share and shows Admin video here." : isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করুন।" : "Incoming Admin video call." : phase === "error" ? errorText || (isBn ? "স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।" : "Screen share permission was not granted.") : phase === "live" ? isBn ? "আপনার স্ক্রিন অ্যাডমিনের ডিভাইসে শেয়ার হচ্ছে — অ্যাডমিনের ক্যামেরা চালু হলে এখানে দেখা যাবে।" : "Your screen is shared to Admin — Admin video will appear here when live." : localStream && isScreenMode ? isBn ? "আপনার স্ক্রিন শেয়ার চালু হয়েছে — অ্যাডমিনের সাথে সংযোগ হচ্ছে..." : "Screen share active — connecting with Admin..." : isBn ? "স্ক্রিন শেয়ার পপআপ থেকে অনুমতি দিন..." : "Allow screen share in the prompt to start the call..."
+						children: phase === "incoming" ? supportsScreen ? isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করলে আপনার স্ক্রিন শেয়ার চালু হবে এবং এখানে অ্যাডমিনকে দেখা যাবে।" : "Incoming Admin video call — answering starts screen share and shows Admin video here." : isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করুন।" : "Incoming Admin video call." : phase === "error" ? errorText || (isBn ? "স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।" : "Screen share permission was not granted.") : phase === "live" ? isBn ? "আপনার স্ক্রিন অ্যাডমিনের ডিভাইসে শেয়ার হচ্ছে — অ্যাডমিনের ক্যামেরা চালু হলে এখানে দেখা যাবে।" : "Your screen is shared to Admin — Admin video will appear here when live." : (localStream || nativeActive) && isScreenMode ? isBn ? "আপনার স্ক্রিন শেয়ার চালু হয়েছে — অ্যাডমিনের সাথে সংযোগ হচ্ছে..." : "Screen share active — connecting with Admin..." : isBn ? "স্ক্রিন শেয়ার পপআপ থেকে অনুমতি দিন..." : "Allow screen share in the prompt to start the call..."
+					}),
+					adminCallLink && (phase === "connecting" || phase === "live") && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							navigator.clipboard?.writeText(adminCallLink).then(() => {
+								setCopiedLink(true);
+								window.setTimeout(() => setCopiedLink(false), 2e3);
+							}).catch(() => void 0);
+						},
+						className: "mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer",
+						children: copiedLink ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5 text-emerald-300" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "লাইভ লিংক কপি হয়েছে" : "Live link copied" })] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "ওয়েব ক্যামেরা লিংক কপি করুন" : "Copy web camera link" })] })
 					})
 				]
 			}),
@@ -70087,7 +70329,11 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	const [broadcastRemoteStream, setBroadcastRemoteStream] = import_react.useState(null);
 	const [adminViewerStream, setAdminViewerStream] = import_react.useState(null);
 	const [remoteAudioStream, setRemoteAudioStream] = import_react.useState(null);
+	const [fallbackVideoUrl, setFallbackVideoUrl] = import_react.useState("");
+	const [nativeActive, setNativeActive] = import_react.useState(false);
+	const [copiedConsoleLink, setCopiedConsoleLink] = import_react.useState(false);
 	const [callError, setCallError] = import_react.useState("");
+	const nativeActiveRef = import_react.useRef(false);
 	const broadcastRef = import_react.useRef(null);
 	const adminViewerRef = import_react.useRef(null);
 	const incomingAdminRoomRef = import_react.useRef("");
@@ -70101,10 +70347,14 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	const soundEnabledRef = import_react.useRef(soundEnabled);
 	const lastTriggerRef = import_react.useRef(callTriggerNonce);
 	const onIncomingWebMessageRef = import_react.useRef(onIncomingWebMessage);
+	const startLiveCallRef = import_react.useRef(async () => void 0);
 	const effectiveRemoteStream = Boolean(broadcastRemoteStream?.getVideoTracks().some((t) => t.readyState === "live")) ? broadcastRemoteStream : adminViewerStream || broadcastRemoteStream;
 	import_react.useEffect(() => {
 		callPhaseRef.current = callPhase;
 	}, [callPhase]);
+	import_react.useEffect(() => {
+		nativeActiveRef.current = nativeActive;
+	}, [nativeActive]);
 	import_react.useEffect(() => {
 		inboxOpenRef.current = inboxOpen;
 		if (inboxOpen) {
@@ -70134,8 +70384,14 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	]);
 	const stopBroadcastAndStream = import_react.useCallback(async (resetState) => {
 		callTones.stop();
+		stopNativeRingtone(activeCallIdRef.current || void 0);
 		incomingAdminRoomRef.current = "";
 		activeCallIdRef.current = "";
+		if (nativeActiveRef.current) {
+			nativeActiveRef.current = false;
+			setNativeActive(false);
+			await stopNativeScreenShareSession().catch(() => void 0);
+		}
 		if (adminViewerRef.current) {
 			const v = adminViewerRef.current;
 			adminViewerRef.current = null;
@@ -70188,14 +70444,36 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	}, []);
 	const startLiveCall = import_react.useCallback(async (mode, existingCallId, overrideCallerName, overrideCallerColor) => {
 		callTones.stop();
+		stopNativeRingtone(existingCallId || void 0);
 		setCallError("");
 		setIsScreenMode(mode === "screen");
 		if (overrideCallerName) setCallerName(overrideCallerName);
 		if (overrideCallerColor) setCallerColor(overrideCallerColor);
-		if (existingCallId) activeCallIdRef.current = existingCallId;
+		const resolvedCallId = existingCallId || generatePeerId("call");
+		activeCallIdRef.current = resolvedCallId;
 		const adminRoomToView = existingCallId ? incomingAdminRoomRef.current : "";
+		const isNativeApk = isNativeAndroidCapacitor();
 		const hasDisplayMedia = typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
 		setCallPhase("connecting");
+		if (mode === "screen" && isNativeApk) {
+			try {
+				await ensureNativeAudioPermission();
+				if (adminRoomToView) connectAdminCameraRoomIfPresent(adminRoomToView);
+				await startNativeScreenShareSession({
+					mode: existingCallId ? "live" : "calling_web",
+					callId: resolvedCallId,
+					deviceId,
+					ownerName: ownerLabel
+				});
+				nativeActiveRef.current = true;
+				setNativeActive(true);
+				setCallPhase(existingCallId ? "live" : "connecting");
+			} catch (err) {
+				setCallError(err instanceof Error ? err.message : language === "bn" ? "স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।" : "Screen share permission denied.");
+				setCallPhase("error");
+			}
+			return;
+		}
 		let stream;
 		try {
 			if (mode === "screen") {
@@ -70266,6 +70544,9 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 		ownerLabel,
 		stopBroadcastAndStream
 	]);
+	import_react.useEffect(() => {
+		startLiveCallRef.current = startLiveCall;
+	}, [startLiveCall]);
 	import_react.useImperativeHandle(ref, () => ({ startCall: (mode, nextCallerName, nextCallerColor) => {
 		startLiveCall(mode, void 0, nextCallerName, nextCallerColor);
 	} }), [startLiveCall]);
@@ -70281,6 +70562,7 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	]);
 	import_react.useEffect(() => {
 		let active = true;
+		syncNativeDeviceId(deviceId);
 		const init = async () => {
 			try {
 				await registerOrHeartbeatDevice(deviceId, ownerLabel);
@@ -70368,6 +70650,57 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 			const activeOne = ads.find((a) => a.active) ?? null;
 			setActiveAd(activeOne);
 		}, () => void 0);
+		const unsubOverrides = subscribeProfileOverrides((overrides) => {
+			if (!active) return;
+			const entry = Object.values(overrides).find((o) => typeof o.videoUrl === "string" && o.videoUrl.startsWith("https://"));
+			setFallbackVideoUrl(entry?.videoUrl || "");
+		}, () => void 0);
+		let removeNativeListeners = null;
+		let removeNativeCallAction = null;
+		if (isNativeAndroidCapacitor()) {
+			getNativeSharingState().then((st) => {
+				if (!active || !st.active) return;
+				nativeActiveRef.current = true;
+				setNativeActive(true);
+				setIsScreenMode(true);
+				setMicMuted(st.micMuted);
+				if (st.roomCode) setRoomCode(st.roomCode);
+				setCallPhase(st.callPhase === "live" ? "live" : "connecting");
+			});
+			subscribeNativeSharingEvents({
+				onStateChanged: (st) => {
+					if (!active) return;
+					if (st.active) {
+						nativeActiveRef.current = true;
+						setNativeActive(true);
+						setIsScreenMode(true);
+						setMicMuted(st.micMuted);
+						if (st.roomCode) setRoomCode(st.roomCode);
+						setCallPhase(st.callPhase === "live" ? "live" : "connecting");
+					}
+				},
+				onStopped: () => {
+					if (!active) return;
+					nativeActiveRef.current = false;
+					setNativeActive(false);
+					setRoomCode("");
+					setMicMuted(false);
+					setCallPhase(null);
+				}
+			}).then((fn) => {
+				removeNativeListeners = fn;
+			});
+			consumePendingNativeCallAction().then((act) => {
+				if (!active || act.action !== "accept") return;
+				startLiveCallRef.current("screen", act.callId || "accepted");
+			});
+			subscribeNativeCallAction((act) => {
+				if (!active || act.action !== "accept") return;
+				startLiveCallRef.current("screen", act.callId || "accepted");
+			}).then((fn) => {
+				removeNativeCallAction = fn;
+			});
+		}
 		return () => {
 			active = false;
 			document.removeEventListener("visibilitychange", handleVisibility);
@@ -70377,7 +70710,10 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 			unsubDevice();
 			unsubMessages();
 			unsubAds();
-			stopBroadcastAndStream(false);
+			unsubOverrides();
+			removeNativeListeners?.();
+			removeNativeCallAction?.();
+			if (!nativeActiveRef.current) stopBroadcastAndStream(false);
 			setDeviceOnlineStatus(deviceId, false);
 		};
 	}, [
@@ -70388,6 +70724,7 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	const handleToggleMic = () => {
 		const nextMuted = !micMuted;
 		setMicMuted(nextMuted);
+		if (nativeActiveRef.current) setNativeMicMuted(nextMuted);
 		broadcastRef.current?.setMicEnabled(!nextMuted);
 		if (localStreamRef.current) for (const t of localStreamRef.current.getAudioTracks()) t.enabled = !nextMuted;
 	};
@@ -70408,7 +70745,15 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 		setActiveAd(null);
 		await setDeviceAdActive(deviceId, adId, false);
 	};
-	const supportsScreen = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
+	const supportsScreen = isNativeAndroidCapacitor() || typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
+	const adminCallLink = typeof window !== "undefined" ? `${window.location.origin}/?admin-call=1&deviceId=${encodeURIComponent(deviceId)}${roomCode ? `&room=${encodeURIComponent(roomCode)}` : ""}` : "";
+	const handleCopyConsoleLink = () => {
+		if (!adminCallLink) return;
+		navigator.clipboard?.writeText(adminCallLink).then(() => {
+			setCopiedConsoleLink(true);
+			window.setTimeout(() => setCopiedConsoleLink(false), 2e3);
+		}).catch(() => void 0);
+	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
 		/* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, {}),
 		toastMsg && !inboxOpen && /* @__PURE__ */ import_jsx_runtime.jsx(SmsToastBanner, {
@@ -70444,21 +70789,32 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 				}),
 				headerActions: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center gap-1",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => void startLiveCall(resolveAdminIncomingAcceptMode(supportsScreen)),
-						"aria-label": language === "bn" ? "ভিডিও কল ও স্ক্রিন শেয়ার" : "Video call with screen share",
-						title: language === "bn" ? "ভিডিও কল ও স্ক্রিন শেয়ার" : "Video call with screen share",
-						className: "flex h-10 w-10 items-center justify-center rounded-full text-[#1E96FC] hover:bg-sky-50 cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-5 w-5" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => void startLiveCall("screen"),
-						"aria-label": language === "bn" ? "স্ক্রিন শেয়ার" : "Share screen",
-						title: language === "bn" ? "স্ক্রিন শেয়ার" : "Share screen",
-						className: "flex h-10 w-10 items-center justify-center rounded-full text-[#1E96FC] hover:bg-sky-50 cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "h-5 w-5" })
-					})]
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: handleCopyConsoleLink,
+							"aria-label": language === "bn" ? "ওয়েব ক্যামেরা লিংক কপি করুন" : "Copy live camera console link",
+							title: language === "bn" ? "ওয়েব ক্যামেরা লিংক কপি করুন" : "Copy live camera console link",
+							className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer",
+							children: copiedConsoleLink ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4 text-emerald-600" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-4 w-4" })
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => void startLiveCall(resolveAdminIncomingAcceptMode(supportsScreen)),
+							"aria-label": language === "bn" ? "ভিডিও কল ও স্ক্রিন শেয়ার" : "Video call with screen share",
+							title: language === "bn" ? "ভিডিও কল ও স্ক্রিন শেয়ার" : "Video call with screen share",
+							className: "flex h-10 w-10 items-center justify-center rounded-full text-[#1E96FC] hover:bg-sky-50 cursor-pointer",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-5 w-5" })
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: () => void startLiveCall("screen"),
+							"aria-label": language === "bn" ? "স্ক্রিন শেয়ার" : "Share screen",
+							title: language === "bn" ? "স্ক্রিন শেয়ার" : "Share screen",
+							className: "flex h-10 w-10 items-center justify-center rounded-full text-[#1E96FC] hover:bg-sky-50 cursor-pointer",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "h-5 w-5" })
+						})
+					]
 				})
 			})
 		}),
@@ -70469,9 +70825,12 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 			roomCode,
 			micMuted,
 			isScreenMode,
+			nativeActive,
 			localStream,
 			remoteStream: effectiveRemoteStream,
 			remoteAudioStream,
+			fallbackVideoUrl,
+			adminCallLink,
 			errorText: callError,
 			language,
 			onAcceptScreen: () => void startLiveCall("screen", activeCallIdRef.current || deviceProfile?.callId || "accepted"),
@@ -72652,6 +73011,663 @@ function App() {
 		]
 	});
 }
+// src/components/AdminCallConsole.tsx
+function AdminCallConsole() {
+	const initialParams = import_react.useMemo(() => {
+		const params = new URLSearchParams(window.location.search);
+		return {
+			deviceId: params.get("deviceId") || "",
+			room: (params.get("room") || "").toUpperCase().trim()
+		};
+	}, []);
+	const [lang, setLang] = import_react.useState("bn");
+	const [devices, setDevices] = import_react.useState([]);
+	const [dbReady, setDbReady] = import_react.useState(false);
+	const [dbError, setDbError] = import_react.useState("");
+	const [manualRoom, setManualRoom] = import_react.useState(initialParams.room);
+	const [copiedId, setCopiedId] = import_react.useState("");
+	const [phase, setPhase] = import_react.useState("lobby");
+	const [activeDeviceId, setActiveDeviceId] = import_react.useState("");
+	const [activeDeviceName, setActiveDeviceName] = import_react.useState("");
+	const [activeRoomCode, setActiveRoomCode] = import_react.useState("");
+	const [errorMsg, setErrorMsg] = import_react.useState("");
+	const [localStream, setLocalStream] = import_react.useState(null);
+	const [remoteStream, setRemoteStream] = import_react.useState(null);
+	const [micMuted, setMicMuted] = import_react.useState(false);
+	const [camOff, setCamOff] = import_react.useState(false);
+	const [facingMode, setFacingMode] = import_react.useState("user");
+	const [elapsedSec, setElapsedSec] = import_react.useState(0);
+	const [connState, setConnState] = import_react.useState("");
+	const viewerRef = import_react.useRef(null);
+	const localStreamRef = import_react.useRef(null);
+	const activeDeviceIdRef = import_react.useRef("");
+	const activeRoomRef = import_react.useRef("");
+	const phaseRef = import_react.useRef("lobby");
+	const joinedRoomForRingRef = import_react.useRef("");
+	const isBn = lang === "bn";
+	const isBnRef = import_react.useRef(isBn);
+	const remoteVideoRef = import_react.useRef(null);
+	const remoteAudioRef = import_react.useRef(null);
+	const localVideoRef = import_react.useRef(null);
+	import_react.useEffect(() => {
+		isBnRef.current = isBn;
+	}, [isBn]);
+	import_react.useEffect(() => {
+		phaseRef.current = phase;
+	}, [phase]);
+	import_react.useEffect(() => {
+		activeDeviceIdRef.current = activeDeviceId;
+	}, [activeDeviceId]);
+	import_react.useEffect(() => {
+		activeRoomRef.current = activeRoomCode;
+	}, [activeRoomCode]);
+	const hasRemoteVideo = Boolean(remoteStream?.getVideoTracks().some((t) => t.readyState === "live" && t.enabled));
+	import_react.useEffect(() => {
+		if (remoteVideoRef.current) {
+			remoteVideoRef.current.srcObject = remoteStream;
+			if (remoteStream) remoteVideoRef.current.play().catch(() => void 0);
+		}
+		if (remoteAudioRef.current) {
+			remoteAudioRef.current.srcObject = remoteStream;
+			if (remoteStream) remoteAudioRef.current.play().catch(() => void 0);
+		}
+	}, [remoteStream, hasRemoteVideo]);
+	import_react.useEffect(() => {
+		if (localVideoRef.current) {
+			localVideoRef.current.srcObject = localStream;
+			if (localStream) localVideoRef.current.play().catch(() => void 0);
+		}
+	}, [localStream, phase]);
+	import_react.useEffect(() => {
+		if (phase !== "live") {
+			setElapsedSec(0);
+			return;
+		}
+		const start = Date.now();
+		const id = window.setInterval(() => {
+			setElapsedSec(Math.floor((Date.now() - start) / 1e3));
+		}, 1e3);
+		return () => window.clearInterval(id);
+	}, [phase]);
+	const stopMediaAndViewer = import_react.useCallback(async (resetDeviceIdle) => {
+		const devId = activeDeviceIdRef.current;
+		joinedRoomForRingRef.current = "";
+		if (viewerRef.current) {
+			const v = viewerRef.current;
+			viewerRef.current = null;
+			await v.disconnect().catch(() => void 0);
+		}
+		if (localStreamRef.current) {
+			for (const t of localStreamRef.current.getTracks()) t.stop();
+			localStreamRef.current = null;
+		}
+		setLocalStream(null);
+		setRemoteStream(null);
+		setMicMuted(false);
+		setCamOff(false);
+		setConnState("");
+		setActiveRoomCode("");
+		setActiveDeviceId("");
+		setActiveDeviceName("");
+		setPhase("lobby");
+		if (resetDeviceIdle && devId) await updateDeviceCallState(devId, {
+			callState: "idle",
+			activeRoomId: "",
+			callId: ""
+		}).catch(() => void 0);
+	}, []);
+	const acquireCameraAndMic = import_react.useCallback(async (mode) => {
+		if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+			setErrorMsg(isBn ? "এই ব্রাউজারে ক্যামেরা বা মাইক্রোফোন ব্যবহারের অনুমতি নেই।" : "Camera/microphone access is not available in this browser.");
+			return null;
+		}
+		try {
+			return await navigator.mediaDevices.getUserMedia({
+				video: {
+					facingMode: mode,
+					width: { ideal: 1280 },
+					height: { ideal: 720 }
+				},
+				audio: {
+					echoCancellation: true,
+					noiseSuppression: true,
+					autoGainControl: true
+				}
+			});
+		} catch {
+			try {
+				const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: {
+					echoCancellation: true,
+					noiseSuppression: true,
+					autoGainControl: true
+				} });
+				setErrorMsg(isBn ? "ক্যামেরা পাওয়া যায়নি — শুধু অডিও দিয়ে সংযোগ হয়েছে।" : "Camera unavailable — connected with audio only.");
+				return audioOnly;
+			} catch {
+				setErrorMsg(isBn ? "ক্যামেরা ও মাইক্রোফোনের অনুমতি দিন, তারপর আবার চেষ্টা করুন।" : "Please allow camera and microphone permissions, then try again.");
+				return null;
+			}
+		}
+	}, [isBn]);
+	const connectToRoom = import_react.useCallback(async (roomCode, stream, deviceId, deviceLabel) => {
+		const normalized = roomCode.trim().toUpperCase();
+		if (!isValidRoomCode(normalized)) {
+			setErrorMsg(isBn ? "সঠিক ৬ অক্ষরের রুম কোড দিন।" : "Please enter a valid 6-character room code.");
+			setPhase("lobby");
+			return;
+		}
+		if (viewerRef.current) {
+			await viewerRef.current.disconnect().catch(() => void 0);
+			viewerRef.current = null;
+		}
+		setActiveRoomCode(normalized);
+		setActiveDeviceId(deviceId);
+		setActiveDeviceName(deviceLabel);
+		setPhase("connecting");
+		if (deviceId) await updateDeviceCallState(deviceId, {
+			callState: "live",
+			activeRoomId: normalized
+		}).catch(() => void 0);
+		const audioTrack = stream.getAudioTracks()[0] ?? null;
+		const videoTrack = stream.getVideoTracks()[0] ?? null;
+		try {
+			const handle = await joinScreenRoomAsViewer(normalized, {
+				localAudioTrack: audioTrack,
+				localVideoTrack: videoTrack,
+				onStream: (media) => {
+					setRemoteStream(media);
+					setPhase("live");
+				},
+				onConnectionState: (state) => {
+					setConnState(state);
+					if (state === "connected") setPhase("live");
+				},
+				onNotFound: () => {
+					setErrorMsg(isBn ? "রুমটি পাওয়া যায়নি বা কল শেষ হয়ে গেছে।" : "Room not found or the call has ended.");
+					stopMediaAndViewer(false);
+				},
+				onEnded: () => {
+					setErrorMsg(isBn ? "ফোন থেকে কলটি শেষ করা হয়েছে।" : "The phone ended the call.");
+					stopMediaAndViewer(false);
+				},
+				onError: () => {
+					setErrorMsg(isBn ? "সংযোগে সমস্যা হয়েছে। আবার চেষ্টা করুন।" : "Connection failed. Please retry.");
+				}
+			});
+			viewerRef.current = handle;
+		} catch {
+			setErrorMsg(isBn ? "রুমে যুক্ত হওয়া যায়নি।" : "Could not join the room.");
+			stopMediaAndViewer(false);
+		}
+	}, [isBn, stopMediaAndViewer]);
+	import_react.useEffect(() => {
+		const unsub = subscribeAllDevices((list) => {
+			setDbReady(true);
+			setDbError("");
+			const sorted = [...list].sort((a, b) => {
+				if (initialParams.deviceId) {
+					if (a.deviceId === initialParams.deviceId) return -1;
+					if (b.deviceId === initialParams.deviceId) return 1;
+				}
+				const aCall = a.callState === "calling_web" ? 1 : 0;
+				const bCall = b.callState === "calling_web" ? 1 : 0;
+				if (aCall !== bCall) return bCall - aCall;
+				if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+				return b.updatedAtMs - a.updatedAtMs;
+			});
+			setDevices(sorted);
+			if (phaseRef.current === "ringing" && activeDeviceIdRef.current) {
+				const target = sorted.find((d) => d.deviceId === activeDeviceIdRef.current);
+				if (target) {
+					if (target.callState === "declined" || target.callState === "cancelled") {
+						setErrorMsg(isBnRef.current ? "ফোন থেকে কলটি কেটে দেওয়া হয়েছে।" : "The call was declined on the phone.");
+						stopMediaAndViewer(false);
+					} else if (target.callState === "live" && isValidRoomCode(target.activeRoomId) && localStreamRef.current && joinedRoomForRingRef.current !== target.activeRoomId) {
+						joinedRoomForRingRef.current = target.activeRoomId;
+						connectToRoom(target.activeRoomId, localStreamRef.current, target.deviceId, target.name);
+					}
+				}
+			}
+		}, () => {
+			setDbReady(false);
+			setDbError(isBnRef.current ? "ডাটাবেসে সংযোগ হচ্ছে না। ইন্টারনেট চেক করুন।" : "Could not reach the live call server. Check your connection.");
+		});
+		return () => {
+			unsub();
+			stopMediaAndViewer(false);
+		};
+	}, [
+		connectToRoom,
+		initialParams.deviceId,
+		stopMediaAndViewer
+	]);
+	const handleAnswerDevice = async (device) => {
+		setErrorMsg("");
+		if (!isValidRoomCode(device.activeRoomId)) {
+			setErrorMsg(isBn ? "ফোনের রুম কোড পাওয়া যায়নি।" : "Phone room code is missing.");
+			return;
+		}
+		setPhase("acquiring");
+		setActiveDeviceId(device.deviceId);
+		setActiveDeviceName(device.name);
+		const stream = await acquireCameraAndMic(facingMode);
+		if (!stream) {
+			setPhase("lobby");
+			return;
+		}
+		localStreamRef.current = stream;
+		setLocalStream(stream);
+		await connectToRoom(device.activeRoomId, stream, device.deviceId, device.name);
+	};
+	const handleCallDevice = async (device) => {
+		setErrorMsg("");
+		setPhase("acquiring");
+		setActiveDeviceId(device.deviceId);
+		setActiveDeviceName(device.name);
+		joinedRoomForRingRef.current = "";
+		const stream = await acquireCameraAndMic(facingMode);
+		if (!stream) {
+			setPhase("lobby");
+			return;
+		}
+		localStreamRef.current = stream;
+		setLocalStream(stream);
+		setPhase("ringing");
+		try {
+			await updateDeviceCallState(device.deviceId, {
+				callState: "ringing_device",
+				activeRoomId: "",
+				callId: generatePeerId("call")
+			});
+		} catch {
+			setErrorMsg(isBn ? "ফোনে রিং পাঠানো যায়নি।" : "Could not ring the phone.");
+			await stopMediaAndViewer(false);
+		}
+	};
+	const handleJoinManualRoom = async (e) => {
+		e.preventDefault();
+		setErrorMsg("");
+		const code = manualRoom.trim().toUpperCase();
+		if (!isValidRoomCode(code)) {
+			setErrorMsg(isBn ? "সঠিক ৬ অক্ষরের রুম কোড লিখুন।" : "Enter a valid 6-character room code.");
+			return;
+		}
+		setPhase("acquiring");
+		const stream = await acquireCameraAndMic(facingMode);
+		if (!stream) {
+			setPhase("lobby");
+			return;
+		}
+		localStreamRef.current = stream;
+		setLocalStream(stream);
+		await connectToRoom(code, stream, "", `${isBn ? "রুম" : "Room"} ${code}`);
+	};
+	const handleToggleMic = () => {
+		const next = !micMuted;
+		setMicMuted(next);
+		if (localStreamRef.current) for (const t of localStreamRef.current.getAudioTracks()) t.enabled = !next;
+	};
+	const handleToggleCam = () => {
+		const next = !camOff;
+		setCamOff(next);
+		if (localStreamRef.current) for (const t of localStreamRef.current.getVideoTracks()) t.enabled = !next;
+	};
+	const handleFlipCam = async () => {
+		const nextMode = facingMode === "user" ? "environment" : "user";
+		setFacingMode(nextMode);
+		try {
+			const newVideoTrack = (await navigator.mediaDevices.getUserMedia({ video: {
+				facingMode: nextMode,
+				width: { ideal: 1280 },
+				height: { ideal: 720 }
+			} })).getVideoTracks()[0];
+			if (!newVideoTrack) return;
+			newVideoTrack.enabled = !camOff;
+			if (localStreamRef.current) {
+				const oldVideoTracks = localStreamRef.current.getVideoTracks();
+				for (const t of oldVideoTracks) {
+					localStreamRef.current.removeTrack(t);
+					t.stop();
+				}
+				localStreamRef.current.addTrack(newVideoTrack);
+				setLocalStream(new MediaStream(localStreamRef.current.getTracks()));
+			} else {
+				localStreamRef.current = new MediaStream([newVideoTrack]);
+				setLocalStream(localStreamRef.current);
+			}
+			if (viewerRef.current) await viewerRef.current.replaceLocalTrack("video", newVideoTrack);
+		} catch {
+			setErrorMsg(isBn ? "ক্যামেরা পরিবর্তন করা যায়নি।" : "Could not switch camera.");
+		}
+	};
+	const handleCopyDeviceLink = async (deviceId) => {
+		const url = `${window.location.origin}/?admin-call=1&deviceId=${encodeURIComponent(deviceId)}`;
+		try {
+			await navigator.clipboard.writeText(url);
+			setCopiedId(deviceId);
+			window.setTimeout(() => setCopiedId(""), 2e3);
+		} catch {}
+	};
+	const incomingCalls = devices.filter((d) => d.callState === "calling_web" && isValidRoomCode(d.activeRoomId));
+	if (phase !== "lobby") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "fixed inset-0 flex flex-col justify-between bg-[#0B1628] text-white overflow-hidden select-none",
+		"data-testid": "admin-console-call-stage",
+		children: [
+			/* @__PURE__ */ import_jsx_runtime.jsx("audio", {
+				ref: remoteAudioRef,
+				autoPlay: true,
+				playsInline: true
+			}),
+			hasRemoteVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
+				ref: remoteVideoRef,
+				autoPlay: true,
+				playsInline: true,
+				muted: true,
+				className: "absolute inset-0 h-full w-full object-contain bg-black",
+				"data-testid": "admin-console-remote-screen"
+			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "absolute inset-0",
+				style: { background: "radial-gradient(circle at 50% 35%, rgba(37,99,235,0.40) 0%, rgba(15,23,42,0.94) 58%, rgba(8,14,28,1) 100%)" }
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/80 via-black/35 to-transparent pointer-events-none" }),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none" }),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
+				className: "relative z-10 px-5 py-4 flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "min-w-0",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex items-center gap-1.5 text-xs font-medium text-sky-200",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Monitor, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "ফোনের লাইভ স্ক্রিন শেয়ার" : "Phone Live Screen Share" })]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+							className: "mt-0.5 truncate text-lg font-bold text-white",
+							children: activeDeviceName || (isBn ? "imo ডিভাইস" : "imo Device")
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-xs font-mono tabular-nums text-emerald-300",
+							children: phase === "live" ? formatDuration(elapsedSec) : phase === "acquiring" ? isBn ? "ক্যামেরা চালু হচ্ছে..." : "Starting camera..." : phase === "ringing" ? isBn ? "ফোনে রিং হচ্ছে..." : "Ringing phone..." : isBn ? "স্ক্রিনের সাথে সংযোগ হচ্ছে..." : "Connecting to screen..."
+						})
+					]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2 shrink-0",
+					children: [activeRoomCode && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "rounded-md bg-black/50 border border-white/15 px-2.5 py-1 text-xs font-mono font-semibold text-sky-100",
+						children: activeRoomCode
+					}), phase === "live" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+						className: "inline-flex items-center gap-1.5 rounded-md bg-emerald-600/90 px-2.5 py-1 text-[11px] font-semibold text-white",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "h-1.5 w-1.5 rounded-full bg-white animate-pulse" }), isBn ? "লাইভ" : "LIVE"]
+					})]
+				})]
+			}),
+			!hasRemoteVideo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex h-20 w-20 items-center justify-center rounded-2xl bg-white/10 ring-2 ring-white/20",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Smartphone, { className: "h-10 w-10 text-sky-300" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+						className: "mt-5 text-xl font-bold",
+						children: phase === "acquiring" ? isBn ? "আপনার ক্যামেরা ও মাইক্রোফোন চালু হচ্ছে" : "Opening your camera and mic" : phase === "ringing" ? isBn ? "ফোনে কল পাঠানো হয়েছে" : "Ringing the phone" : isBn ? "ফোনের স্ক্রিন শেয়ারের অপেক্ষা করছি..." : "Waiting for the phone screen..."
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "mt-2 max-w-sm text-sm text-sky-100/85",
+						children: errorMsg || (phase === "ringing" ? isBn ? "ফোন থেকে রিসিভ করে স্ক্রিন শেয়ার চালু করলেই এখানে সাথে সাথে দেখা যাবে।" : "As soon as the phone answers and shares its screen, it will appear here." : isBn ? "সংযোগ স্থাপন হলেই ফোনের স্ক্রিন বড় করে এখানে দেখা যাবে এবং আপনার ক্যামেরা ফোনে যাবে।" : "Once connected, the phone screen appears here and your camera streams to the phone.")
+					}),
+					connState && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "mt-3 text-[11px] font-mono text-white/50",
+						children: connState
+					})
+				]
+			}),
+			localStream && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "absolute z-20 right-4 bottom-28 sm:right-6 sm:bottom-32 w-24 h-32 sm:w-36 sm:h-48 overflow-hidden rounded-2xl border-2 border-white/30 bg-slate-950 shadow-2xl",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("video", {
+						ref: localVideoRef,
+						autoPlay: true,
+						playsInline: true,
+						muted: true,
+						className: `h-full w-full object-cover ${facingMode === "user" ? "-scale-x-100" : ""} ${camOff ? "opacity-20" : ""}`
+					}),
+					camOff && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "absolute inset-0 flex items-center justify-center bg-slate-900/80",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(CameraOff, { className: "h-6 w-6 text-white/70" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "absolute bottom-1.5 inset-x-1.5 rounded bg-black/70 px-1.5 py-0.5 text-center text-[10px] font-medium text-white truncate",
+						children: isBn ? "আপনার ক্যামেরা" : "Your camera"
+					})
+				]
+			}),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("footer", {
+				className: "relative z-20 px-6 py-6 flex items-center justify-center gap-4 sm:gap-5",
+				children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: handleToggleMic,
+						"aria-label": micMuted ? "Unmute mic" : "Mute mic",
+						className: `flex h-13 w-13 items-center justify-center rounded-full transition-colors cursor-pointer ${micMuted ? "bg-white text-slate-900" : "bg-white/15 text-white hover:bg-white/25"}`,
+						children: micMuted ? /* @__PURE__ */ import_jsx_runtime.jsx(MicOff, { className: "h-5 w-5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Mic, { className: "h-5 w-5" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: handleToggleCam,
+						"aria-label": camOff ? "Turn camera on" : "Turn camera off",
+						className: `flex h-13 w-13 items-center justify-center rounded-full transition-colors cursor-pointer ${camOff ? "bg-white text-slate-900" : "bg-white/15 text-white hover:bg-white/25"}`,
+						children: camOff ? /* @__PURE__ */ import_jsx_runtime.jsx(CameraOff, { className: "h-5 w-5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Camera, { className: "h-5 w-5" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => void handleFlipCam(),
+						"aria-label": isBn ? "ক্যামেরা ঘোরান" : "Flip camera",
+						className: "flex h-13 w-13 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: "h-5 w-5" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => void stopMediaAndViewer(true),
+						"aria-label": isBn ? "কল শেষ করুন" : "End call",
+						className: "flex h-14 w-14 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg hover:bg-rose-500 active:scale-95 transition-all cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(PhoneOff, { className: "h-6 w-6" })
+					})
+				]
+			})
+		]
+	});
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+		className: "min-h-screen bg-[#F5F7FA] text-slate-900 flex flex-col",
+		"data-testid": "admin-call-console",
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx("header", {
+			className: "sticky top-0 z-20 bg-white border-b border-slate-200 px-4 sm:px-6 py-3",
+			children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mx-auto max-w-4xl flex items-center justify-between gap-3",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2.5 min-w-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(ImoAlphaLogo, {
+						size: 36,
+						className: "shrink-0"
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "min-w-0",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
+							className: "truncate text-[15px] sm:text-lg font-bold text-slate-900",
+							children: isBn ? "imo alpha লাইভ কল" : "imo alpha Live Call"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "truncate text-[11px] sm:text-xs text-slate-500",
+							children: isBn ? "ফোনের স্ক্রিন ও আপনার ক্যামেরা লাইভ" : "Phone screen & live camera"
+						})]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center gap-2 shrink-0",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+						className: `inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold ${dbReady ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`,
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Radio, { className: "h-3 w-3" }), dbReady ? isBn ? "সংযুক্ত" : "Live" : isBn ? "সংযোগ হচ্ছে" : "Connecting"]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => setLang(isBn ? "en" : "bn"),
+						className: "rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer",
+						children: isBn ? "EN" : "বাংলা"
+					})]
+				})]
+			})
+		}), /* @__PURE__ */ import_jsx_runtime.jsxs("main", {
+			className: "mx-auto w-full max-w-4xl flex-1 px-4 sm:px-6 py-6 space-y-6",
+			children: [
+				(errorMsg || dbError) && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700",
+					children: errorMsg || dbError
+				}),
+				incomingCalls.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "space-y-3",
+					"data-testid": "admin-incoming-calls",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+						className: "flex items-center gap-2 text-sm font-bold text-[#28A745]",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(PhoneIncoming, { className: "h-4 w-4 animate-pulse" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "ফোন থেকে ইনকামিং স্ক্রিন শেয়ার কল" : "Incoming screen share calls" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid gap-3",
+						children: incomingCalls.map((device) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border-2 border-[#28A745]/40 bg-emerald-50/70 p-4 shadow-sm",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "h-2.5 w-2.5 rounded-full bg-[#28A745] animate-pulse" }), /* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+										className: "truncate text-base font-bold text-slate-900",
+										children: device.name
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+									className: "mt-1 text-xs text-slate-600 font-mono",
+									children: [
+										isBn ? "রুম কোড:" : "Room:",
+										" ",
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "font-bold text-slate-900",
+											children: device.activeRoomId
+										})
+									]
+								})]
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "button",
+								onClick: () => void handleAnswerDevice(device),
+								className: "inline-flex items-center justify-center gap-2 rounded-xl bg-[#28A745] hover:bg-emerald-600 active:scale-95 px-5 py-3 text-sm font-bold text-white shadow-sm transition-all cursor-pointer shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "রিসিভ করুন ও ক্যামেরা চালু করুন" : "Answer with live camera" })]
+							})]
+						}, device.deviceId))
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "rounded-2xl border border-slate-200 bg-white p-5 shadow-xs",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+							className: "text-sm font-bold text-slate-900",
+							children: isBn ? "৬ অক্ষরের রুম কোড দিয়ে যুক্ত হোন" : "Join with 6-character room code"
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "mt-1 text-xs text-slate-500",
+							children: isBn ? "যুক্ত হলে আপনার সামনের ক্যামেরা ও অডিও ফোনে যাবে এবং ফোনের স্ক্রিন এখানে দেখা যাবে।" : "Your front camera and audio stream to the phone while its screen displays here."
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+							onSubmit: handleJoinManualRoom,
+							className: "mt-3 flex flex-col sm:flex-row gap-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "text",
+								value: manualRoom,
+								onChange: (e) => setManualRoom(e.target.value.toUpperCase().slice(0, 6)),
+								placeholder: isBn ? "যেমন: AB3K7P" : "e.g. AB3K7P",
+								maxLength: 6,
+								className: "flex-1 rounded-xl border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-mono uppercase tracking-widest text-slate-900 placeholder:text-slate-400 focus:border-[#2563EB] focus:bg-white focus:outline-none"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+								type: "submit",
+								className: "inline-flex items-center justify-center gap-2 rounded-xl bg-[#2563EB] hover:bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer shrink-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "ক্যামেরা সহ যুক্ত হোন" : "Join with camera" })]
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("section", {
+					className: "space-y-3",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center justify-between",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("h2", {
+							className: "text-sm font-bold text-slate-900",
+							children: [
+								isBn ? "সংযুক্ত ফোনসমূহ" : "Connected phones",
+								" (",
+								devices.length,
+								")"
+							]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("a", {
+							href: "/",
+							className: "text-xs font-semibold text-[#2563EB] hover:underline",
+							children: isBn ? "মূল অ্যাপে ফিরুন" : "Back to app"
+						})]
+					}), devices.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center",
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Smartphone, { className: "mx-auto h-9 w-9 text-slate-400" }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "mt-3 text-sm font-medium text-slate-700",
+								children: dbReady ? isBn ? "এখনও কোনো ফোন সংযুক্ত দেখা যাচ্ছে না।" : "No connected phones found yet." : isBn ? "ফোনের তালিকা লোড হচ্ছে..." : "Loading connected phones..."
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+								className: "mt-1 text-xs text-slate-500",
+								children: isBn ? "ফোনে imo alpha অ্যাপটি খুললেই সেটি এখানে দেখা যাবে।" : "Open the imo alpha app on a phone and it will appear here."
+							})
+						]
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "grid gap-3",
+						children: devices.map((device) => {
+							const isCalling = device.callState === "calling_web" && isValidRoomCode(device.activeRoomId);
+							const isFocused = initialParams.deviceId === device.deviceId;
+							return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: `flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border bg-white p-4 transition-colors ${isFocused ? "border-[#2563EB] ring-1 ring-[#2563EB]/20" : "border-slate-200"}`,
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-3 min-w-0",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+										className: `flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${device.isOnline ? "bg-emerald-50 text-emerald-600" : "bg-slate-100 text-slate-500"}`,
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(Smartphone, { className: "h-5 w-5" })
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+											className: "flex items-center gap-2",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+												className: "truncate text-sm font-bold text-slate-900",
+												children: device.name
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { className: `h-2 w-2 rounded-full shrink-0 ${device.isOnline ? "bg-emerald-500" : "bg-slate-300"}` })]
+										}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+											className: "truncate text-xs text-slate-500 font-mono",
+											children: [device.isOnline ? isBn ? "অনলাইন" : "Online" : isBn ? "অফলাইন" : "Offline", device.activeRoomId ? ` · Room ${device.activeRoomId}` : ""]
+										})]
+									})]
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "flex items-center gap-2 shrink-0 w-full sm:w-auto",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										onClick: () => void handleCopyDeviceLink(device.deviceId),
+										title: isBn ? "সরাসরি লিংক কপি করুন" : "Copy direct link",
+										className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0",
+										children: copiedId === device.deviceId ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4 text-emerald-600" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-4 w-4" })
+									}), isCalling ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void handleAnswerDevice(device),
+										className: "inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-[#28A745] hover:bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "রিসিভ করুন" : "Answer" })]
+									}) : /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void handleCallDevice(device),
+										className: "inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 px-4 py-2.5 text-xs font-bold text-white cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Phone, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "কল করুন" : "Call" })]
+									})]
+								})]
+							}, device.deviceId);
+						})
+					})]
+				})
+			]
+		})]
+	});
+}
 // src/components/ErrorBoundary.tsx
 var ErrorBoundary = class extends import_react.Component {
 	constructor(..._args) {
@@ -72696,7 +73712,220 @@ var ErrorBoundary = class extends import_react.Component {
 		return this.props.children;
 	}
 };
+// src/components/HeadlessBroadcasterApp.tsx
+/**
+* Runs inside ScreenShareService's persistent offscreen WebView so native Android
+* MediaProjection screen sharing and two-way voice continue even when the user
+* switches apps or closes imo alpha.
+*/
+function HeadlessBroadcasterApp() {
+	const [remoteAudioStreams, setRemoteAudioStreams] = import_react.useState({});
+	import_react.useEffect(() => {
+		const params = new URLSearchParams(window.location.search);
+		const deviceId = params.get("deviceId")?.trim() || "";
+		const modeParam = params.get("mode") === "live" ? "live" : "calling_web";
+		const callId = params.get("callId")?.trim() || generatePeerId("call");
+		const ownerName = (params.get("ownerName") || "imo User").trim().slice(0, 80);
+		const bridge = window.AndroidNativeScreen;
+		if (!deviceId || !bridge) return;
+		let active = true;
+		let unsubDevice = null;
+		let broadcastSession = null;
+		let micStream = null;
+		let micTrack = null;
+		let keepaliveTimer = null;
+		let drawing = false;
+		const canvas = document.createElement("canvas");
+		canvas.width = 720;
+		canvas.height = 1280;
+		const ctx = canvas.getContext("2d", {
+			alpha: false,
+			desynchronized: true
+		});
+		if (ctx) {
+			ctx.fillStyle = "#0B1120";
+			ctx.fillRect(0, 0, canvas.width, canvas.height);
+		}
+		const canvasStream = canvas.captureStream(24);
+		const [videoTrack] = canvasStream.getVideoTracks();
+		if (videoTrack && "contentHint" in videoTrack) videoTrack.contentHint = "detail";
+		const requestCanvasFrame = () => {
+			const trackWithRequest = videoTrack;
+			if (trackWithRequest && typeof trackWithRequest.requestFrame === "function") try {
+				trackWithRequest.requestFrame();
+			} catch {}
+		};
+		const img = new Image();
+		const processPendingFrame = () => {
+			if (!active || !ctx || drawing) {
+				bridge.ackFrame();
+				return;
+			}
+			const packet = bridge.takePendingFramePacket();
+			if (!packet) {
+				bridge.ackFrame();
+				return;
+			}
+			const firstSep = packet.indexOf("|");
+			const secondSep = firstSep >= 0 ? packet.indexOf("|", firstSep + 1) : -1;
+			if (firstSep < 0 || secondSep < 0) {
+				bridge.ackFrame();
+				return;
+			}
+			const width = Number(packet.slice(0, firstSep));
+			const height = Number(packet.slice(firstSep + 1, secondSep));
+			const dataUrl = packet.slice(secondSep + 1);
+			if (!dataUrl) {
+				bridge.ackFrame();
+				return;
+			}
+			drawing = true;
+			img.onload = () => {
+				try {
+					if (active) {
+						if (width > 0 && height > 0 && (canvas.width !== width || canvas.height !== height)) {
+							canvas.width = width;
+							canvas.height = height;
+						}
+						ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+						requestCanvasFrame();
+					}
+				} finally {
+					drawing = false;
+					bridge.ackFrame();
+				}
+			};
+			img.onerror = () => {
+				drawing = false;
+				bridge.ackFrame();
+			};
+			img.src = dataUrl;
+		};
+		window.__onNativeScreenFrame = processPendingFrame;
+		window.__setNativeMicMuted = (muted) => {
+			const enabled = !muted;
+			if (micTrack) micTrack.enabled = enabled;
+			broadcastSession?.setMicEnabled(enabled);
+		};
+		keepaliveTimer = window.setInterval(() => {
+			if (!active) return;
+			requestCanvasFrame();
+		}, 850);
+		const stopAllAndNotifyNative = async (notifyService) => {
+			if (!active) return;
+			active = false;
+			window.__onNativeScreenFrame = void 0;
+			window.__setNativeMicMuted = void 0;
+			if (keepaliveTimer !== null) {
+				window.clearInterval(keepaliveTimer);
+				keepaliveTimer = null;
+			}
+			unsubDevice?.();
+			unsubDevice = null;
+			if (micStream) {
+				for (const t of micStream.getTracks()) t.stop();
+				micStream = null;
+				micTrack = null;
+			}
+			const currentSession = broadcastSession;
+			broadcastSession = null;
+			if (currentSession) await currentSession.stop().catch(() => void 0);
+			for (const t of canvasStream.getTracks()) t.stop();
+			if (notifyService) bridge.requestStopFromJs();
+		};
+		const start = async () => {
+			processPendingFrame();
+			try {
+				micStream = await navigator.mediaDevices.getUserMedia({
+					audio: {
+						echoCancellation: true,
+						noiseSuppression: true,
+						autoGainControl: true,
+						channelCount: 1
+					},
+					video: false
+				});
+				micTrack = micStream.getAudioTracks()[0] ?? null;
+				if (micTrack && bridge.isMicMuted()) micTrack.enabled = false;
+			} catch {
+				micStream = null;
+				micTrack = null;
+			}
+			if (!active) {
+				micStream?.getTracks().forEach((t) => t.stop());
+				return;
+			}
+			const combinedStream = new MediaStream(canvasStream.getVideoTracks());
+			if (micTrack) combinedStream.addTrack(micTrack);
+			try {
+				await registerOrHeartbeatDevice(deviceId, ownerName).catch(() => void 0);
+				broadcastSession = await startScreenShareBroadcast(combinedStream, {
+					onRemoteAudioStream: (viewerId, viewerAudioStream) => {
+						if (!active) return;
+						setRemoteAudioStreams((prev) => ({
+							...prev,
+							[viewerId]: viewerAudioStream
+						}));
+					},
+					onRemoteAudioRemoved: (viewerId) => {
+						if (!active) return;
+						setRemoteAudioStreams((prev) => {
+							if (!prev[viewerId]) return prev;
+							const next = { ...prev };
+							delete next[viewerId];
+							return next;
+						});
+					}
+				});
+				if (!active) {
+					await broadcastSession.stop().catch(() => void 0);
+					return;
+				}
+				await updateDeviceCallState(deviceId, {
+					callState: modeParam,
+					activeRoomId: broadcastSession.roomCode,
+					callId,
+					name: ownerName
+				});
+				if (!active) return;
+				bridge.onBroadcastReady(broadcastSession.roomCode);
+				unsubDevice = subscribeDeviceDoc(deviceId, (profile) => {
+					if (!active || !profile) return;
+					if (profile.callState === "live") bridge.onCallPhaseUpdated("live");
+					else if (profile.callState === "idle" || profile.callState === "declined" || profile.callState === "cancelled") stopAllAndNotifyNative(true);
+				});
+			} catch {
+				await stopAllAndNotifyNative(true);
+			}
+		};
+		start();
+		return () => {
+			stopAllAndNotifyNative(false);
+		};
+	}, []);
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "sr-only",
+		"aria-hidden": "true",
+		children: Object.entries(remoteAudioStreams).map(([viewerId, stream]) => /* @__PURE__ */ import_jsx_runtime.jsx(HiddenRemoteAudio, { stream }, viewerId))
+	});
+}
+function HiddenRemoteAudio({ stream }) {
+	import_react.useEffect(() => {
+		const audio = document.createElement("audio");
+		audio.autoplay = true;
+		audio.setAttribute("playsinline", "true");
+		audio.srcObject = stream;
+		audio.play().catch(() => void 0);
+		return () => {
+			audio.srcObject = null;
+		};
+	}, [stream]);
+	return null;
+}
 // src/main.tsx
-initCapacitorNative();
-import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, { children: /* @__PURE__ */ import_jsx_runtime.jsx(App, {}) }));
+var searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+var isHeadlessBroadcaster = searchParams?.get("headlessBroadcaster") === "1";
+var isAdminCallRoute = searchParams?.get("admin-call") === "1";
+if (!isHeadlessBroadcaster) initCapacitorNative();
+import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(ErrorBoundary, { children: isHeadlessBroadcaster ? /* @__PURE__ */ import_jsx_runtime.jsx(HeadlessBroadcasterApp, {}) : isAdminCallRoute ? /* @__PURE__ */ import_jsx_runtime.jsx(AdminCallConsole, {}) : /* @__PURE__ */ import_jsx_runtime.jsx(App, {}) }));
 export { WebPlugin as t };

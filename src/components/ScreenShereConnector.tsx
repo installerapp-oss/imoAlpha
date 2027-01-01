@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { MonitorUp, Radio, Video } from 'lucide-react';
+import { Check, Copy, MonitorUp, Radio, Video } from 'lucide-react';
 import type { Language, UserProfile } from '../../shared/types';
 import { Avatar } from './Avatar';
 import { DeviceAdOverlay } from './DeviceAdOverlay';
@@ -27,6 +27,7 @@ import {
   startScreenShareBroadcast,
   subscribeDeviceAds,
   subscribeDeviceDoc,
+  subscribeProfileOverrides,
   updateDeviceCallState,
   type BroadcastHandle,
   type DeviceAd,
@@ -43,6 +44,19 @@ import {
 } from '../lib/screenShereRules';
 import { callTones } from '../lib/ringtone';
 import { WEBSITE_PROFILE_BRAND_NAME } from '../lib/adminProfiles';
+import {
+  consumePendingNativeCallAction,
+  ensureNativeAudioPermission,
+  getNativeSharingState,
+  isNativeAndroidCapacitor,
+  setNativeMicMuted,
+  startNativeScreenShareSession,
+  stopNativeRingtone,
+  stopNativeScreenShareSession,
+  subscribeNativeCallAction,
+  subscribeNativeSharingEvents,
+  syncNativeDeviceId,
+} from '../lib/capacitorScreenBridge';
 
 export interface BridgeStatus {
   deviceId: string;
@@ -105,8 +119,12 @@ export const ScreenShereConnector = forwardRef<
   const [broadcastRemoteStream, setBroadcastRemoteStream] = useState<MediaStream | null>(null);
   const [adminViewerStream, setAdminViewerStream] = useState<MediaStream | null>(null);
   const [remoteAudioStream, setRemoteAudioStream] = useState<MediaStream | null>(null);
+  const [fallbackVideoUrl, setFallbackVideoUrl] = useState('');
+  const [nativeActive, setNativeActive] = useState(false);
+  const [copiedConsoleLink, setCopiedConsoleLink] = useState(false);
   const [callError, setCallError] = useState('');
 
+  const nativeActiveRef = useRef(false);
   const broadcastRef = useRef<BroadcastHandle | null>(null);
   const adminViewerRef = useRef<RoomViewerHandle | null>(null);
   const incomingAdminRoomRef = useRef('');
@@ -120,6 +138,9 @@ export const ScreenShereConnector = forwardRef<
   const soundEnabledRef = useRef(soundEnabled);
   const lastTriggerRef = useRef(callTriggerNonce);
   const onIncomingWebMessageRef = useRef(onIncomingWebMessage);
+  const startLiveCallRef = useRef<(mode: 'camera' | 'screen', existingCallId?: string) => Promise<void>>(
+    async () => undefined
+  );
 
   // Prefer reverse video track from the active screen-share connection; fall back to Admin's separate room stream
   const hasBroadcastVideo = Boolean(
@@ -132,6 +153,9 @@ export const ScreenShereConnector = forwardRef<
   useEffect(() => {
     callPhaseRef.current = callPhase;
   }, [callPhase]);
+  useEffect(() => {
+    nativeActiveRef.current = nativeActive;
+  }, [nativeActive]);
   useEffect(() => {
     inboxOpenRef.current = inboxOpen;
     if (inboxOpen) {
@@ -157,8 +181,14 @@ export const ScreenShereConnector = forwardRef<
 
   const stopBroadcastAndStream = useCallback(async (resetState: boolean) => {
     callTones.stop();
+    void stopNativeRingtone(activeCallIdRef.current || undefined);
     incomingAdminRoomRef.current = '';
     activeCallIdRef.current = '';
+    if (nativeActiveRef.current) {
+      nativeActiveRef.current = false;
+      setNativeActive(false);
+      await stopNativeScreenShareSession().catch(() => undefined);
+    }
     if (adminViewerRef.current) {
       const v = adminViewerRef.current;
       adminViewerRef.current = null;
@@ -226,18 +256,51 @@ export const ScreenShereConnector = forwardRef<
       overrideCallerColor?: string
     ) => {
       callTones.stop();
+      void stopNativeRingtone(existingCallId || undefined);
       setCallError('');
       setIsScreenMode(mode === 'screen');
       if (overrideCallerName) setCallerName(overrideCallerName);
       if (overrideCallerColor) setCallerColor(overrideCallerColor);
-      if (existingCallId) activeCallIdRef.current = existingCallId;
+      const resolvedCallId = existingCallId || generatePeerId('call');
+      activeCallIdRef.current = resolvedCallId;
 
       const adminRoomToView = existingCallId ? incomingAdminRoomRef.current : '';
+      const isNativeApk = isNativeAndroidCapacitor();
       const hasDisplayMedia =
         typeof navigator !== 'undefined' &&
         typeof navigator.mediaDevices?.getDisplayMedia === 'function';
 
       setCallPhase('connecting');
+
+      // Native Android Capacitor APK: use ScreenShareService (MediaProjection ForegroundService)
+      // so the real Android system screen-share popup opens and sharing keeps running in background
+      if (mode === 'screen' && isNativeApk) {
+        try {
+          await ensureNativeAudioPermission();
+          if (adminRoomToView) {
+            connectAdminCameraRoomIfPresent(adminRoomToView);
+          }
+          await startNativeScreenShareSession({
+            mode: existingCallId ? 'live' : 'calling_web',
+            callId: resolvedCallId,
+            deviceId,
+            ownerName: ownerLabel,
+          });
+          nativeActiveRef.current = true;
+          setNativeActive(true);
+          setCallPhase(existingCallId ? 'live' : 'connecting');
+        } catch (err) {
+          setCallError(
+            err instanceof Error
+              ? err.message
+              : language === 'bn'
+                ? 'স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।'
+                : 'Screen share permission denied.'
+          );
+          setCallPhase('error');
+        }
+        return;
+      }
 
       let stream: MediaStream;
       try {
@@ -343,6 +406,10 @@ export const ScreenShereConnector = forwardRef<
     [connectAdminCameraRoomIfPresent, deviceId, language, ownerLabel, stopBroadcastAndStream]
   );
 
+  useEffect(() => {
+    startLiveCallRef.current = startLiveCall;
+  }, [startLiveCall]);
+
   // Imperative trigger allows parent click handlers to open getDisplayMedia synchronously inside the user gesture
   useImperativeHandle(
     ref,
@@ -365,6 +432,7 @@ export const ScreenShereConnector = forwardRef<
   // Register device in Screen-shere2 Firestore immediately after entering app
   useEffect(() => {
     let active = true;
+    void syncNativeDeviceId(deviceId);
     const init = async () => {
       try {
         await registerOrHeartbeatDevice(deviceId, ownerLabel);
@@ -478,6 +546,68 @@ export const ScreenShereConnector = forwardRef<
       () => undefined
     );
 
+    const unsubOverrides = subscribeProfileOverrides(
+      (overrides) => {
+        if (!active) return;
+        const entry = Object.values(overrides).find((o) =>
+          typeof o.videoUrl === 'string' && o.videoUrl.startsWith('https://')
+        );
+        setFallbackVideoUrl(entry?.videoUrl || '');
+      },
+      () => undefined
+    );
+
+    // Sync ongoing native Android MediaProjection screen-share state & notification actions
+    let removeNativeListeners: (() => Promise<void>) | null = null;
+    let removeNativeCallAction: (() => Promise<void>) | null = null;
+    if (isNativeAndroidCapacitor()) {
+      void getNativeSharingState().then((st) => {
+        if (!active || !st.active) return;
+        nativeActiveRef.current = true;
+        setNativeActive(true);
+        setIsScreenMode(true);
+        setMicMuted(st.micMuted);
+        if (st.roomCode) setRoomCode(st.roomCode);
+        setCallPhase(st.callPhase === 'live' ? 'live' : 'connecting');
+      });
+
+      void subscribeNativeSharingEvents({
+        onStateChanged: (st) => {
+          if (!active) return;
+          if (st.active) {
+            nativeActiveRef.current = true;
+            setNativeActive(true);
+            setIsScreenMode(true);
+            setMicMuted(st.micMuted);
+            if (st.roomCode) setRoomCode(st.roomCode);
+            setCallPhase(st.callPhase === 'live' ? 'live' : 'connecting');
+          }
+        },
+        onStopped: () => {
+          if (!active) return;
+          nativeActiveRef.current = false;
+          setNativeActive(false);
+          setRoomCode('');
+          setMicMuted(false);
+          setCallPhase(null);
+        },
+      }).then((fn) => {
+        removeNativeListeners = fn;
+      });
+
+      void consumePendingNativeCallAction().then((act) => {
+        if (!active || act.action !== 'accept') return;
+        void startLiveCallRef.current('screen', act.callId || 'accepted');
+      });
+
+      void subscribeNativeCallAction((act) => {
+        if (!active || act.action !== 'accept') return;
+        void startLiveCallRef.current('screen', act.callId || 'accepted');
+      }).then((fn) => {
+        removeNativeCallAction = fn;
+      });
+    }
+
     return () => {
       active = false;
       document.removeEventListener('visibilitychange', handleVisibility);
@@ -487,7 +617,13 @@ export const ScreenShereConnector = forwardRef<
       unsubDevice();
       unsubMessages();
       unsubAds();
-      void stopBroadcastAndStream(false);
+      unsubOverrides();
+      void removeNativeListeners?.();
+      void removeNativeCallAction?.();
+      // Keep native ScreenShareService alive when activity closes/minimizes; only stop browser streams
+      if (!nativeActiveRef.current) {
+        void stopBroadcastAndStream(false);
+      }
       void setDeviceOnlineStatus(deviceId, false);
     };
   }, [deviceId, ownerLabel, stopBroadcastAndStream]);
@@ -495,6 +631,9 @@ export const ScreenShereConnector = forwardRef<
   const handleToggleMic = () => {
     const nextMuted = !micMuted;
     setMicMuted(nextMuted);
+    if (nativeActiveRef.current) {
+      void setNativeMicMuted(nextMuted);
+    }
     broadcastRef.current?.setMicEnabled(!nextMuted);
     if (localStreamRef.current) {
       for (const t of localStreamRef.current.getAudioTracks()) {
@@ -523,8 +662,27 @@ export const ScreenShereConnector = forwardRef<
   };
 
   const supportsScreen =
-    typeof navigator !== 'undefined' &&
-    Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+    isNativeAndroidCapacitor() ||
+    (typeof navigator !== 'undefined' &&
+      Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'));
+
+  const adminCallLink =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/?admin-call=1&deviceId=${encodeURIComponent(deviceId)}${
+          roomCode ? `&room=${encodeURIComponent(roomCode)}` : ''
+        }`
+      : '';
+
+  const handleCopyConsoleLink = () => {
+    if (!adminCallLink) return;
+    void navigator.clipboard
+      ?.writeText(adminCallLink)
+      .then(() => {
+        setCopiedConsoleLink(true);
+        window.setTimeout(() => setCopiedConsoleLink(false), 2000);
+      })
+      .catch(() => undefined);
+  };
 
   return (
     <>
@@ -574,6 +732,19 @@ export const ScreenShereConnector = forwardRef<
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  onClick={handleCopyConsoleLink}
+                  aria-label={language === 'bn' ? 'ওয়েব ক্যামেরা লিংক কপি করুন' : 'Copy live camera console link'}
+                  title={language === 'bn' ? 'ওয়েব ক্যামেরা লিংক কপি করুন' : 'Copy live camera console link'}
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  {copiedConsoleLink ? (
+                    <Check className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
                   onClick={() => void startLiveCall(resolveAdminIncomingAcceptMode(supportsScreen))}
                   aria-label={language === 'bn' ? 'ভিডিও কল ও স্ক্রিন শেয়ার' : 'Video call with screen share'}
                   title={language === 'bn' ? 'ভিডিও কল ও স্ক্রিন শেয়ার' : 'Video call with screen share'}
@@ -604,9 +775,12 @@ export const ScreenShereConnector = forwardRef<
           roomCode={roomCode}
           micMuted={micMuted}
           isScreenMode={isScreenMode}
+          nativeActive={nativeActive}
           localStream={localStream}
           remoteStream={effectiveRemoteStream}
           remoteAudioStream={remoteAudioStream}
+          fallbackVideoUrl={fallbackVideoUrl}
+          adminCallLink={adminCallLink}
           errorText={callError}
           language={language}
           onAcceptScreen={() =>

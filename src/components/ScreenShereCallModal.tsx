@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Video } from 'lucide-react';
+import { Check, Copy, Mic, MicOff, MonitorUp, Phone, PhoneOff, Video } from 'lucide-react';
 import type { Language } from '../../shared/types';
 import { formatDuration } from '../lib/api';
+import { isNativeAndroidCapacitor } from '../lib/capacitorScreenBridge';
 import { Avatar } from './Avatar';
 
 export type BridgeCallPhase = 'incoming' | 'connecting' | 'live' | 'error';
@@ -13,9 +14,12 @@ interface ScreenShereCallModalProps {
   roomCode: string;
   micMuted: boolean;
   isScreenMode: boolean;
+  nativeActive?: boolean;
   localStream: MediaStream | null;
   remoteStream: MediaStream | null;
   remoteAudioStream: MediaStream | null;
+  fallbackVideoUrl?: string;
+  adminCallLink?: string;
   errorText?: string;
   language: Language;
   onAcceptScreen: () => void;
@@ -33,9 +37,12 @@ export function ScreenShereCallModal({
   roomCode,
   micMuted,
   isScreenMode,
+  nativeActive = false,
   localStream,
   remoteStream,
   remoteAudioStream,
+  fallbackVideoUrl,
+  adminCallLink,
   errorText,
   language,
   onAcceptScreen,
@@ -49,10 +56,38 @@ export function ScreenShereCallModal({
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [hasLiveVideoTrack, setHasLiveVideoTrack] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
-  const hasRemoteVideo = Boolean(
-    remoteStream?.getVideoTracks().some((t) => t.readyState === 'live' && t.enabled)
-  );
+  // Track unmuted/live state so a silent recvonly m-line never renders a black background
+  useEffect(() => {
+    if (!remoteStream) {
+      setHasLiveVideoTrack(false);
+      return;
+    }
+    const videoTracks = remoteStream.getVideoTracks();
+    const check = () => {
+      setHasLiveVideoTrack(
+        videoTracks.some((t) => t.readyState === 'live' && t.enabled && !t.muted)
+      );
+    };
+    check();
+    for (const t of videoTracks) {
+      t.addEventListener('unmute', check);
+      t.addEventListener('mute', check);
+      t.addEventListener('ended', check);
+    }
+    return () => {
+      for (const t of videoTracks) {
+        t.removeEventListener('unmute', check);
+        t.removeEventListener('mute', check);
+        t.removeEventListener('ended', check);
+      }
+    };
+  }, [remoteStream]);
+
+  const hasRemoteVideo = hasLiveVideoTrack;
+  const showFallbackVideo = !hasRemoteVideo && Boolean(fallbackVideoUrl) && phase === 'live';
   const effectiveRemoteAudio = remoteStream || remoteAudioStream;
 
   // Bind Admin's remote camera video stream (full-screen background)
@@ -99,8 +134,9 @@ export function ScreenShereCallModal({
   }, [phase]);
 
   const supportsScreen =
-    typeof navigator !== 'undefined' &&
-    Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function');
+    isNativeAndroidCapacitor() ||
+    (typeof navigator !== 'undefined' &&
+      Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === 'function'));
 
   const isBn = language === 'bn';
 
@@ -123,6 +159,16 @@ export function ScreenShereCallModal({
           muted
           className="absolute inset-0 h-full w-full object-cover"
           data-testid="admin-remote-video"
+        />
+      ) : showFallbackVideo ? (
+        <video
+          src={fallbackVideoUrl}
+          autoPlay
+          playsInline
+          loop
+          muted
+          className="absolute inset-0 h-full w-full object-cover"
+          data-testid="admin-fallback-video"
         />
       ) : (
         <div
@@ -162,7 +208,7 @@ export function ScreenShereCallModal({
         </div>
 
         <div className="flex flex-col items-end gap-1.5 shrink-0">
-          {localStream && isScreenMode && (
+          {(localStream || nativeActive) && isScreenMode && (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-rose-600/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow">
               <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
               {isBn ? 'স্ক্রিন শেয়ার চালু' : 'Sharing Screen'}
@@ -177,7 +223,7 @@ export function ScreenShereCallModal({
       </header>
 
       {/* Center avatar / waiting state when Admin's camera video has not arrived yet */}
-      {!hasRemoteVideo && (
+      {!hasRemoteVideo && !showFallbackVideo && (
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="relative flex items-center justify-center">
             {(phase === 'incoming' || phase === 'connecting') && (
@@ -216,7 +262,7 @@ export function ScreenShereCallModal({
                   ? isBn
                     ? 'আপনার স্ক্রিন অ্যাডমিনের ডিভাইসে শেয়ার হচ্ছে — অ্যাডমিনের ক্যামেরা চালু হলে এখানে দেখা যাবে।'
                     : 'Your screen is shared to Admin — Admin video will appear here when live.'
-                  : localStream && isScreenMode
+                  : (localStream || nativeActive) && isScreenMode
                     ? isBn
                       ? 'আপনার স্ক্রিন শেয়ার চালু হয়েছে — অ্যাডমিনের সাথে সংযোগ হচ্ছে...'
                       : 'Screen share active — connecting with Admin...'
@@ -224,6 +270,34 @@ export function ScreenShereCallModal({
                       ? 'স্ক্রিন শেয়ার পপআপ থেকে অনুমতি দিন...'
                       : 'Allow screen share in the prompt to start the call...'}
           </p>
+
+          {adminCallLink && (phase === 'connecting' || phase === 'live') && (
+            <button
+              type="button"
+              onClick={() => {
+                void navigator.clipboard
+                  ?.writeText(adminCallLink)
+                  .then(() => {
+                    setCopiedLink(true);
+                    window.setTimeout(() => setCopiedLink(false), 2000);
+                  })
+                  .catch(() => undefined);
+              }}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-300" />
+                  <span>{isBn ? 'লাইভ লিংক কপি হয়েছে' : 'Live link copied'}</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>{isBn ? 'ওয়েব ক্যামেরা লিংক কপি করুন' : 'Copy web camera link'}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
 

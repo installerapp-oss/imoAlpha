@@ -191,6 +191,35 @@ export function subscribeDeviceDoc(
   );
 }
 
+export function subscribeAllDevices(
+  onUpdate: (devices: ScreenShereDeviceProfile[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const ref = query(
+    collection(screenShereDb, 'devices'),
+    where('scope', '==', DEVICE_SCOPE),
+    limit(50)
+  );
+  return onSnapshot(
+    ref,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => mapDeviceDoc(d.id, d.data() as Record<string, unknown>))
+        .sort((a, b) => {
+          const aCalling = a.callState === 'calling_web' ? 1 : 0;
+          const bCalling = b.callState === 'calling_web' ? 1 : 0;
+          if (aCalling !== bCalling) return bCalling - aCalling;
+          return b.updatedAtMs - a.updatedAtMs;
+        });
+      onUpdate(list);
+    },
+    (err) => {
+      handleScreenShereError(err, FirestoreOperationType.LIST, 'devices');
+      onError?.(err);
+    }
+  );
+}
+
 export function subscribeDeviceAds(
   rawDeviceId: string,
   onUpdate: (ads: DeviceAd[]) => void,
@@ -357,7 +386,21 @@ export async function startScreenShareBroadcast(
     peerConnections.set(viewerId, pc);
 
     for (const track of localStream.getTracks()) {
-      pc.addTrack(track, localStream);
+      const sender = pc.addTrack(track, localStream);
+      if (track.kind === 'video') {
+        try {
+          const params = sender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) {
+            params.encodings = [{}];
+          }
+          params.encodings[0].maxBitrate = 2_500_000;
+          params.encodings[0].maxFramerate = 24;
+          params.degradationPreference = 'maintain-resolution';
+          void sender.setParameters(params).catch(() => undefined);
+        } catch {
+          // Ignore browsers that restrict sender parameters
+        }
+      }
     }
 
     if (localStream.getAudioTracks().length === 0) {
@@ -556,6 +599,7 @@ export async function startScreenShareBroadcast(
 }
 
 export interface RoomViewerHandle {
+  replaceLocalTrack: (kind: 'audio' | 'video', track: MediaStreamTrack | null) => Promise<void>;
   disconnect: () => Promise<void>;
 }
 
@@ -566,13 +610,18 @@ export async function joinScreenRoomAsViewer(
     onEnded: () => void;
     onNotFound: () => void;
     onError: (err: unknown) => void;
+    onConnectionState?: (state: RTCPeerConnectionState) => void;
     localAudioTrack?: MediaStreamTrack | null;
+    localVideoTrack?: MediaStreamTrack | null;
   }
 ): Promise<RoomViewerHandle> {
   const roomCode = rawRoomCode.trim().toUpperCase();
   if (!isValidRoomCode(roomCode)) {
     callbacks.onNotFound();
-    return { disconnect: async () => undefined };
+    return {
+      replaceLocalTrack: async () => undefined,
+      disconnect: async () => undefined,
+    };
   }
 
   const roomRef = doc(screenShereDb, 'screen_rooms', roomCode);
@@ -581,12 +630,18 @@ export async function joinScreenRoomAsViewer(
     roomSnap = await getDoc(roomRef);
   } catch (err) {
     callbacks.onError(err);
-    return { disconnect: async () => undefined };
+    return {
+      replaceLocalTrack: async () => undefined,
+      disconnect: async () => undefined,
+    };
   }
 
   if (!roomSnap.exists() || roomSnap.data()?.status === 'ended') {
     callbacks.onNotFound();
-    return { disconnect: async () => undefined };
+    return {
+      replaceLocalTrack: async () => undefined,
+      disconnect: async () => undefined,
+    };
   }
 
   const viewerId = generatePeerId('vwr');
@@ -597,12 +652,49 @@ export async function joinScreenRoomAsViewer(
   let closed = false;
   let answered = false;
 
-  if (callbacks.localAudioTrack) {
-    pc.addTrack(callbacks.localAudioTrack, new MediaStream([callbacks.localAudioTrack]));
-  } else {
-    pc.addTransceiver('audio', { direction: 'sendrecv' });
-  }
-  pc.addTransceiver('video', { direction: 'recvonly' });
+  const localOutgoing = new MediaStream();
+  if (callbacks.localAudioTrack) localOutgoing.addTrack(callbacks.localAudioTrack);
+  if (callbacks.localVideoTrack) localOutgoing.addTrack(callbacks.localVideoTrack);
+
+  // Bind local tracks only after remote offer arrives so transceiver directions match cleanly
+  let localTracksBound = false;
+  const attachLocalTracks = async () => {
+    if (localTracksBound) return;
+    localTracksBound = true;
+    const transceivers = pc.getTransceivers();
+    if (callbacks.localAudioTrack) {
+      const audioTx = transceivers.find(
+        (t) => t.receiver?.track?.kind === 'audio' || t.sender?.track?.kind === 'audio'
+      );
+      if (audioTx?.sender) {
+        await audioTx.sender.replaceTrack(callbacks.localAudioTrack).catch(() => undefined);
+        if (audioTx.direction === 'recvonly' || audioTx.direction === 'inactive') {
+          audioTx.direction = 'sendrecv';
+        }
+      } else {
+        pc.addTrack(callbacks.localAudioTrack, localOutgoing);
+      }
+    }
+    if (callbacks.localVideoTrack) {
+      const videoTx = transceivers.find(
+        (t) => t.receiver?.track?.kind === 'video' || t.sender?.track?.kind === 'video'
+      );
+      if (videoTx?.sender) {
+        await videoTx.sender.replaceTrack(callbacks.localVideoTrack).catch(() => undefined);
+        if (videoTx.direction === 'recvonly' || videoTx.direction === 'inactive') {
+          videoTx.direction = 'sendrecv';
+        }
+      } else {
+        pc.addTrack(callbacks.localVideoTrack, localOutgoing);
+      }
+    }
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (!closed) {
+      callbacks.onConnectionState?.(pc.connectionState);
+    }
+  };
 
   pc.ontrack = (event) => {
     if (!remoteStream.getTracks().some((t) => t.id === event.track.id)) {
@@ -702,6 +794,7 @@ export async function joinScreenRoomAsViewer(
         answered = true;
         try {
           await pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: d.offerSdp }));
+          await attachLocalTracks();
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
           await updateDoc(viewerRef, {
@@ -720,6 +813,15 @@ export async function joinScreenRoomAsViewer(
   );
 
   return {
+    replaceLocalTrack: async (kind, track) => {
+      if (closed) return;
+      const tx = pc
+        .getTransceivers()
+        .find((t) => t.receiver?.track?.kind === kind || t.sender?.track?.kind === kind);
+      if (tx?.sender) {
+        await tx.sender.replaceTrack(track).catch(() => undefined);
+      }
+    },
     disconnect: async () => {
       if (closed) return;
       closed = true;
