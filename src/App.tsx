@@ -68,9 +68,25 @@ import {
   findAdminProfileById,
   isAdminProfilePeer,
 } from './lib/adminProfiles';
-import { sendDeviceTextMessage, type DeviceMessage } from './lib/deviceInbox';
+import {
+  loadMediaAsset,
+  MAX_MEDIA_FILE_BYTES,
+  sendDeviceInlineMediaMessage,
+  sendDeviceStreamLinkMessage,
+  sendDeviceTextMessage,
+  type DeviceMessage,
+} from './lib/deviceInbox';
+import { normalizeStreamUrl, resolveMediaUrl } from './lib/mediaDownload';
+import {
+  buildSyncedFileName,
+  buildWebMessageFallbackText,
+  mapChatKindToDeviceKind,
+  mapDeviceKindToChatKind,
+  resolveSafeSyncedMime,
+  shouldSyncMediaInlineToWeb,
+} from './lib/mediaSyncHelpers';
 import { resolveAdminOutgoingCallMode, sanitizePeerId } from './lib/screenShereRules';
-import { formatDuration, formatShortDate, makeRoomCode, makeWsUrl } from './lib/api';
+import { api, formatDuration, formatShortDate, makeRoomCode, makeWsUrl } from './lib/api';
 import {
   checkPrivateUserExistsStrict,
   deleteConversationForMe,
@@ -252,6 +268,7 @@ export default function App() {
   const handledUrlParamRef = useRef(false);
   const endAutoCloseRef = useRef<number | null>(null);
   const loggedCallIdsRef = useRef<Set<string>>(new Set());
+  const processingWebMsgIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     meRef.current = me;
@@ -1278,18 +1295,96 @@ export default function App() {
       // Sync ONLY conversations with the 3 permanent admin profiles to NUSRAT JAHAN website
       if (isAdminProfilePeer(selectedPeer) && !isDemoPreview) {
         setActiveAdminId(selectedPeer.id);
-        const body =
-          payload.text?.trim() ||
-          (payload.kind === 'file'
-            ? `[File: ${payload.fileName || 'attachment'}]`
-            : payload.kind === 'image'
-              ? '[Photo]'
-              : '[Voice message]');
-        void sendDeviceTextMessage(
-          sanitizePeerId(me.id),
-          'device',
-          `[→ ${selectedPeer.displayName}] ${body}`
-        ).catch(() => undefined);
+        const deviceId = sanitizePeerId(me.id);
+        const prefix = `[→ ${selectedPeer.displayName}]`;
+
+        if (payload.kind !== 'text' && payload.mediaUrl) {
+          const mediaUrl = payload.mediaUrl;
+          const fileName = buildSyncedFileName(
+            payload.kind,
+            payload.fileName,
+            payload.fileMime,
+            mediaUrl
+          );
+          const mimeType = resolveSafeSyncedMime(fileName, payload.fileMime, payload.kind);
+          const deviceKind = mapChatKindToDeviceKind(payload.kind, fileName, mimeType);
+          const trimmedText = (payload.text || '').trim();
+          const isGenericLabel =
+            !trimmedText ||
+            trimmedText === fileName ||
+            trimmedText === 'Photo' ||
+            trimmedText === 'Voice message' ||
+            trimmedText === 'ছবি' ||
+            trimmedText === 'ভয়েস মেসেজ';
+          const caption = isGenericLabel ? prefix : `${prefix} ${trimmedText}`;
+
+          void (async () => {
+            try {
+              const resolvedUrl = resolveMediaUrl(mediaUrl);
+              const needsInlineCheck = shouldSyncMediaInlineToWeb(
+                mediaUrl,
+                payload.fileSize && payload.fileSize > 0 ? payload.fileSize : 1,
+                MAX_MEDIA_FILE_BYTES
+              );
+
+              if (needsInlineCheck) {
+                const response = await fetch(resolvedUrl);
+                if (!response.ok) {
+                  throw new Error(`Could not fetch local upload (${response.status})`);
+                }
+                const blob = await response.blob();
+                if (blob.size > 0 && blob.size <= MAX_MEDIA_FILE_BYTES) {
+                  const file = new File([blob], fileName, { type: mimeType });
+                  await sendDeviceInlineMediaMessage(
+                    deviceId,
+                    'device',
+                    file,
+                    caption,
+                    undefined,
+                    deviceKind
+                  );
+                  return;
+                }
+                await sendDeviceStreamLinkMessage(deviceId, 'device', {
+                  streamUrl: resolvedUrl,
+                  fileName,
+                  mimeType,
+                  fileSize: blob.size || payload.fileSize,
+                  kind: deviceKind,
+                  caption,
+                });
+                return;
+              }
+
+              await sendDeviceStreamLinkMessage(deviceId, 'device', {
+                streamUrl: resolvedUrl,
+                fileName,
+                mimeType,
+                fileSize: payload.fileSize,
+                kind: deviceKind,
+                caption,
+              });
+            } catch {
+              const fallbackBody =
+                payload.text?.trim() ||
+                (payload.kind === 'file'
+                  ? `[File: ${fileName}]`
+                  : payload.kind === 'image'
+                    ? '[Photo]'
+                    : '[Voice message]');
+              await sendDeviceTextMessage(deviceId, 'device', `${prefix} ${fallbackBody}`).catch(
+                () => undefined
+              );
+            }
+          })();
+        } else {
+          const body = payload.text?.trim();
+          if (body) {
+            void sendDeviceTextMessage(deviceId, 'device', `${prefix} ${body}`).catch(
+              () => undefined
+            );
+          }
+        }
       }
     } catch {
       showToast('Failed to send message. Please check your connection.');
@@ -1401,16 +1496,119 @@ export default function App() {
     (msg: DeviceMessage) => {
       const currentMe = meRef.current;
       if (!currentMe || isDemoPreview) return;
+      if (processingWebMsgIdsRef.current.has(msg.messageId)) return;
+      processingWebMsgIdsRef.current.add(msg.messageId);
+
       const targetAdminId = activeAdminIdRef.current || DEFAULT_ADMIN_PROFILE_ID;
       const adminProfile = findAdminProfileById(targetAdminId);
-      const body = msg.text?.trim() || (msg.fileName ? `[${msg.kind}: ${msg.fileName}]` : `[${msg.kind}]`);
-      void sendMessageAtomic({
-        senderId: adminProfile ? adminProfile.id : DEFAULT_ADMIN_PROFILE_ID,
-        receiverId: currentMe.id,
-        kind: 'text',
-        text: body,
-        messageId: `web_${msg.messageId}`,
-      }).catch(() => undefined);
+      const senderId = adminProfile ? adminProfile.id : DEFAULT_ADMIN_PROFILE_ID;
+      const rtdbMsgId = `web_${msg.messageId}`;
+      const deviceId = sanitizePeerId(currentMe.id);
+
+      const hasMedia = msg.kind !== 'text' && (Boolean(msg.streamUrl) || msg.chunkCount > 0);
+      if (!hasMedia) {
+        const body = buildWebMessageFallbackText(msg);
+        void sendMessageAtomic({
+          senderId,
+          receiverId: currentMe.id,
+          kind: 'text',
+          text: body,
+          messageId: rtdbMsgId,
+        })
+          .catch(() => undefined)
+          .finally(() => {
+            processingWebMsgIdsRef.current.delete(msg.messageId);
+          });
+        return;
+      }
+
+      void (async () => {
+        try {
+          const chatKind = mapDeviceKindToChatKind(msg.kind);
+          const fileName = buildSyncedFileName(msg.kind, msg.fileName, msg.mimeType, msg.streamUrl);
+          const mimeType = resolveSafeSyncedMime(fileName, msg.mimeType, msg.kind);
+          const summaryText =
+            msg.text?.trim() ||
+            (chatKind === 'image'
+              ? 'Photo'
+              : chatKind === 'voice'
+                ? 'Voice message'
+                : fileName);
+
+          // If the website already attached a streamUrl (HTTPS or /api/uploads/...), reference it directly
+          if (msg.streamUrl) {
+            const normalized = normalizeStreamUrl(msg.streamUrl);
+            if (
+              normalized &&
+              (/^https:\/\//i.test(normalized) || /^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(normalized))
+            ) {
+              await sendMessageAtomic({
+                senderId,
+                receiverId: currentMe.id,
+                kind: chatKind,
+                text: summaryText,
+                mediaUrl: normalized,
+                fileName,
+                fileSize: msg.fileSize || undefined,
+                fileMime: mimeType,
+                messageId: rtdbMsgId,
+              });
+              return;
+            }
+          }
+
+          // Reassemble Firestore inline chunks from the external website and store on our media server
+          const asset = await loadMediaAsset(deviceId, msg);
+          const res = await fetch(asset.url);
+          if (!res.ok) {
+            throw new Error(`Could not read reassembled media (${res.status})`);
+          }
+          const blob = await res.blob();
+          if (blob.size <= 0) {
+            throw new Error('Empty media blob');
+          }
+          const resolvedMime = resolveSafeSyncedMime(fileName, asset.mimeType || mimeType, msg.kind);
+          const file = new File([blob], fileName, { type: resolvedMime });
+
+          let uploaded: { url: string; fileName?: string; fileSize?: number; fileMime?: string };
+          try {
+            uploaded = await api.uploadStream(file, resolvedMime);
+          } catch {
+            if (blob.size > 24 * 1024 * 1024) {
+              throw new Error('Could not upload large media from website');
+            }
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => reject(new Error('Failed to encode media'));
+              reader.readAsDataURL(blob);
+            });
+            uploaded = await api.uploadDataUrl(dataUrl, fileName);
+          }
+
+          await sendMessageAtomic({
+            senderId,
+            receiverId: currentMe.id,
+            kind: chatKind,
+            text: summaryText,
+            mediaUrl: uploaded.url,
+            fileName: uploaded.fileName || fileName,
+            fileSize: uploaded.fileSize || blob.size,
+            fileMime: uploaded.fileMime || resolvedMime,
+            messageId: rtdbMsgId,
+          });
+        } catch {
+          await sendMessageAtomic({
+            senderId,
+            receiverId: currentMe.id,
+            kind: 'text',
+            text: buildWebMessageFallbackText(msg),
+            messageId: rtdbMsgId,
+          }).catch(() => undefined);
+        } finally {
+          processingWebMsgIdsRef.current.delete(msg.messageId);
+        }
+      })();
     },
     [isDemoPreview]
   );

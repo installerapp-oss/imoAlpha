@@ -6,8 +6,8 @@ import {
   CheckCheck,
   Copy,
   Download,
-  File as FileIcon,
   Image as ImageIcon,
+  Link2,
   Mic,
   MoreVertical,
   Paperclip,
@@ -40,8 +40,18 @@ import {
   isSafeExternalUrl,
   normalizeUrlCandidate,
 } from '../lib/linkPreview';
+import {
+  getFileBadgeLabel,
+  isAudioAttachment,
+  isImageAttachment,
+  isVideoAttachment,
+  resolveMediaUrl,
+  resolveMimeType,
+  saveAttachmentFile,
+} from '../lib/mediaDownload';
 import { Avatar } from './Avatar';
 import { LinkPreviewCard } from './LinkPreviewCard';
+import { StreamLinkModal } from './StreamLinkModal';
 
 interface ChatPaneProps {
   me: UserProfile;
@@ -127,7 +137,10 @@ export function ChatPane({
   const [text, setText] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
+  const [streamLinkOpen, setStreamLinkOpen] = useState(false);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [lightboxName, setLightboxName] = useState<string>('photo.jpg');
   const [mediaNotice, setMediaNotice] = useState('');
   const [draftPreview, setDraftPreview] = useState<LinkPreviewData | null>(null);
   const [dismissedPreviewUrl, setDismissedPreviewUrl] = useState<string | null>(null);
@@ -245,67 +258,95 @@ export function ChatPane({
     }
   };
 
+  const handleSaveAttachment = async (rawUrl: string, fileName?: string, fileMime?: string) => {
+    try {
+      const saved = await saveAttachmentFile({
+        url: rawUrl,
+        fileName: fileName || 'attachment',
+        mimeType: resolveMimeType(fileName || 'attachment', fileMime),
+      });
+      if (saved.location) {
+        setMediaNotice(
+          language === 'bn' ? `সেভ হয়েছে: ${saved.location}` : `Saved to ${saved.location}`
+        );
+      }
+    } catch (err) {
+      setMediaNotice(err instanceof Error ? err.message : 'Download failed');
+    }
+  };
+
+  const uploadAndSendAttachment = async (file: File) => {
+    if (file.size <= 0) return;
+
+    setUploading(true);
+    setUploadPercent(2);
+    setMediaNotice('');
+    try {
+      const resolvedMime = resolveMimeType(file.name, file.type);
+      let uploaded: { url: string; fileName?: string; fileSize?: number; fileMime?: string };
+      try {
+        uploaded = await api.uploadStream(file, resolvedMime, (pct) => {
+          setUploadPercent(pct);
+        });
+      } catch (streamErr) {
+        if (file.size > 25 * 1024 * 1024) {
+          throw new Error(
+            language === 'bn'
+              ? 'বড় ফাইলটি স্ট্রিম আপলোড করা যায়নি। নিচের লিংক বাটন দিয়ে Google Drive / Dropbox / ডিরেক্ট স্ট্রিম লিংক শেয়ার করুন।'
+              : streamErr instanceof Error
+                ? streamErr.message
+                : 'Stream upload failed. Use the Stream Link button for large files.'
+          );
+        }
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const raw = String(reader.result || '');
+            if (
+              raw.startsWith('data:;base64,') ||
+              raw.startsWith('data:application/octet-stream;base64,')
+            ) {
+              const commaIdx = raw.indexOf(',');
+              resolve(`data:${resolvedMime};base64,${raw.slice(commaIdx + 1)}`);
+            } else {
+              resolve(raw);
+            }
+          };
+          reader.onerror = () => reject(new Error('Failed to read file'));
+          reader.readAsDataURL(file);
+        });
+        uploaded = await api.uploadDataUrl(dataUrl, file.name);
+      }
+
+      const isImage = isImageAttachment(file.name, uploaded.fileMime || resolvedMime);
+      onSendMessage({
+        kind: isImage ? 'image' : 'file',
+        text: isImage ? t.photoMessage : uploaded.fileName || file.name,
+        mediaUrl: uploaded.url,
+        fileName: uploaded.fileName || file.name,
+        fileSize: uploaded.fileSize || file.size,
+        fileMime: uploaded.fileMime || resolvedMime,
+      });
+    } catch (err) {
+      setMediaNotice(err instanceof Error ? err.message : 'File upload failed');
+    } finally {
+      setUploading(false);
+      setUploadPercent(null);
+    }
+  };
+
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) return;
-
-    setUploading(true);
-    setMediaNotice('');
-    try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Failed to read image'));
-        reader.readAsDataURL(file);
-      });
-      const { url } = await api.uploadDataUrl(dataUrl, file.name);
-      onSendMessage({ kind: 'image', text: t.photoMessage, mediaUrl: url });
-    } catch (err) {
-      setMediaNotice(err instanceof Error ? err.message : 'Upload failed');
-    } finally {
-      setUploading(false);
-    }
+    await uploadAndSendAttachment(file);
   };
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > 7 * 1024 * 1024) {
-      setMediaNotice(
-        language === 'bn'
-          ? 'ফাইলটির সাইজ ৭ এমবি-র বেশি হতে পারবে না।'
-          : 'File exceeds the 7 MB limit.'
-      );
-      return;
-    }
-
-    setUploading(true);
-    setMediaNotice('');
-    try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Failed to read file'));
-        reader.readAsDataURL(file);
-      });
-      const uploaded = await api.uploadDataUrl(dataUrl, file.name);
-      const isImage = file.type.startsWith('image/');
-      onSendMessage({
-        kind: isImage ? 'image' : 'file',
-        text: isImage ? t.photoMessage : file.name,
-        mediaUrl: uploaded.url,
-        fileName: uploaded.fileName || file.name,
-        fileSize: uploaded.fileSize || file.size,
-        fileMime: uploaded.fileMime || file.type,
-      });
-    } catch (err) {
-      setMediaNotice(err instanceof Error ? err.message : 'File upload failed');
-    } finally {
-      setUploading(false);
-    }
+    await uploadAndSendAttachment(file);
   };
 
   const startVoiceRecording = async () => {
@@ -350,18 +391,30 @@ export function ChatPane({
         }
         setUploading(true);
         try {
+          const cleanAudioMime = (recorder.mimeType || 'audio/webm').split(';')[0].trim().toLowerCase();
+          const voiceExt = cleanAudioMime.includes('mp4')
+            ? 'm4a'
+            : cleanAudioMime.includes('ogg')
+              ? 'ogg'
+              : cleanAudioMime.includes('mpeg')
+                ? 'mp3'
+                : 'webm';
+          const voiceFileName = `voice-message-${Date.now()}.${voiceExt}`;
           const dataUrl = await new Promise<string>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(String(reader.result || ''));
             reader.onerror = () => reject(new Error('Failed to encode voice note'));
             reader.readAsDataURL(blob);
           });
-          const { url } = await api.uploadDataUrl(dataUrl);
+          const uploaded = await api.uploadDataUrl(dataUrl, voiceFileName);
           onSendMessage({
             kind: 'voice',
             text: t.voiceMessage,
-            mediaUrl: url,
+            mediaUrl: uploaded.url,
             mediaDuration: elapsed,
+            fileName: uploaded.fileName || voiceFileName,
+            fileSize: uploaded.fileSize || blob.size,
+            fileMime: uploaded.fileMime || cleanAudioMime,
           });
         } catch (err) {
           setMediaNotice(err instanceof Error ? err.message : 'Voice upload failed');
@@ -620,24 +673,43 @@ export function ChatPane({
                   </p>
                 ) : (
                   <>
-                    {m.kind === 'image' && m.mediaUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setLightboxUrl(m.mediaUrl || null)}
-                        className="block rounded-xl overflow-hidden mb-1.5 cursor-zoom-in"
-                      >
-                        <img
-                          src={m.mediaUrl}
-                          alt={t.photoMessage}
-                          referrerPolicy="no-referrer"
-                          className="max-h-64 w-auto object-cover"
-                        />
-                      </button>
-                    )}
+                    {m.kind === 'image' && m.mediaUrl && (() => {
+                      const imgUrl = resolveMediaUrl(m.mediaUrl);
+                      const imgName = m.fileName || 'photo.jpg';
+                      return (
+                        <div className="space-y-1 mb-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setLightboxName(imgName);
+                              setLightboxUrl(imgUrl);
+                            }}
+                            className="block rounded-xl overflow-hidden cursor-zoom-in"
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={t.photoMessage}
+                              referrerPolicy="no-referrer"
+                              className="max-h-64 w-auto object-cover"
+                            />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleSaveAttachment(imgUrl, imgName, m.fileMime)}
+                            className={`inline-flex items-center gap-1 text-[11px] font-medium hover:underline cursor-pointer ${
+                              isMine ? 'text-blue-100' : 'text-slate-500'
+                            }`}
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>{language === 'bn' ? 'সেভ' : 'Save'}</span>
+                          </button>
+                        </div>
+                      );
+                    })()}
 
                     {m.kind === 'voice' && m.mediaUrl && (
                       <div className="flex flex-col gap-1 min-w-[215px]">
-                        <audio controls src={m.mediaUrl} className="h-9 w-full" />
+                        <audio controls src={resolveMediaUrl(m.mediaUrl)} className="h-9 w-full" />
                         <span
                           className={`text-[11px] font-mono tabular-nums ${
                             isMine ? 'text-blue-100' : 'text-slate-500'
@@ -649,36 +721,108 @@ export function ChatPane({
                       </div>
                     )}
 
-                    {m.kind === 'file' && m.mediaUrl && (
-                      <a
-                        href={m.mediaUrl}
-                        download={m.fileName || 'file'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2 min-w-[205px] ${
-                          isMine
-                            ? 'bg-blue-700/50 text-white hover:bg-blue-700/70'
-                            : 'bg-slate-50 border border-slate-200 text-slate-900 hover:bg-slate-100'
-                        }`}
-                      >
-                        <FileIcon className="w-5 h-5 shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-[13.5px] font-medium truncate">
-                            {m.fileName || m.text || 'Attachment'}
-                          </p>
-                          {m.fileSize ? (
+                    {m.kind === 'file' && m.mediaUrl && (() => {
+                      const fileUrl = resolveMediaUrl(m.mediaUrl);
+                      const fName = m.fileName || m.text || 'Attachment';
+                      const fMime = resolveMimeType(fName, m.fileMime);
+
+                      if (isVideoAttachment(fName, fMime)) {
+                        return (
+                          <div className="space-y-1.5">
+                            <video
+                              src={fileUrl}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              className="max-h-64 w-full max-w-[260px] rounded-xl bg-black"
+                            />
+                            <div
+                              className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
+                                isMine ? 'text-blue-100' : 'text-slate-500'
+                              }`}
+                            >
+                              <span className="truncate max-w-[165px]">
+                                {fName}
+                                {m.fileSize ? ` · ${formatBytesCompact(m.fileSize)}` : ''}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveAttachment(fileUrl, fName, fMime)}
+                                className="inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{language === 'bn' ? 'সেভ' : 'Save'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      if (isAudioAttachment(fName, fMime)) {
+                        return (
+                          <div className="space-y-1.5 min-w-[220px]">
+                            <audio controls src={fileUrl} className="h-10 w-full" />
+                            <div
+                              className={`flex items-center justify-between gap-2 text-[11px] tabular-nums ${
+                                isMine ? 'text-blue-100' : 'text-slate-500'
+                              }`}
+                            >
+                              <span className="truncate max-w-[160px]">{fName}</span>
+                              <button
+                                type="button"
+                                onClick={() => void handleSaveAttachment(fileUrl, fName, fMime)}
+                                className="inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                <span>{language === 'bn' ? 'সেভ' : 'Save'}</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      const badge = getFileBadgeLabel(fName, fMime);
+                      const badgeCls =
+                        badge === 'APK'
+                          ? 'bg-emerald-600 text-white'
+                          : badge === 'PDF'
+                            ? 'bg-rose-600 text-white'
+                            : badge === 'ZIP'
+                              ? 'bg-amber-600 text-white'
+                              : isMine
+                                ? 'bg-white/20 text-white'
+                                : 'bg-sky-100 text-[#1E96FC]';
+
+                      return (
+                        <button
+                          type="button"
+                          onClick={() => void handleSaveAttachment(fileUrl, fName, fMime)}
+                          className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 min-w-[215px] text-left cursor-pointer ${
+                            isMine
+                              ? 'bg-blue-700/50 text-white hover:bg-blue-700/70'
+                              : 'bg-slate-50 border border-slate-200 text-slate-900 hover:bg-slate-100'
+                          }`}
+                        >
+                          <span
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tracking-wide ${badgeCls}`}
+                          >
+                            {badge}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-[13.5px] font-medium truncate">{fName}</p>
                             <p
                               className={`text-[11px] tabular-nums ${
                                 isMine ? 'text-blue-100' : 'text-slate-500'
                               }`}
                             >
-                              {formatBytesCompact(m.fileSize)}
+                              {badge}
+                              {m.fileSize ? ` · ${formatBytesCompact(m.fileSize)}` : ''}
                             </p>
-                          ) : null}
-                        </div>
-                        <Download className="w-4 h-4 shrink-0 opacity-85" />
-                      </a>
-                    )}
+                          </div>
+                          <Download className="w-4 h-4 shrink-0 opacity-85" />
+                        </button>
+                      );
+                    })()}
 
                     {m.kind === 'text' && (
                       <>
@@ -818,6 +962,21 @@ export function ChatPane({
         </div>
       )}
 
+      {uploadPercent !== null && (
+        <div className="mx-3 my-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2">
+          <div className="flex justify-between text-xs font-medium text-[#1E96FC]">
+            <span>{language === 'bn' ? 'স্ট্রিম আপলোড হচ্ছে...' : 'Streaming upload...'}</span>
+            <span className="tabular-nums">{uploadPercent}%</span>
+          </div>
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sky-100">
+            <div
+              className="h-full bg-[#1E96FC] transition-all"
+              style={{ width: `${uploadPercent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Composer Bar */}
       <div className="shrink-0 bg-white border-t border-slate-200 px-2.5 sm:px-4 py-2 pb-safe">
         {recording ? (
@@ -860,7 +1019,7 @@ export function ChatPane({
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               onChange={handleImageSelect}
               className="hidden"
             />
@@ -890,6 +1049,17 @@ export function ChatPane({
               title={language === 'bn' ? 'ফাইল পাঠান' : 'Attach file'}
             >
               <Paperclip className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => setStreamLinkOpen(true)}
+              className="min-w-[38px] min-h-[38px] rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50"
+              aria-label={language === 'bn' ? 'স্ট্রিম লিংক শেয়ার করুন' : 'Share stream link'}
+              title={language === 'bn' ? 'স্ট্রিম লিংক শেয়ার করুন' : 'Share stream link'}
+            >
+              <Link2 className="w-5 h-5" />
             </button>
 
             <input
@@ -930,14 +1100,27 @@ export function ChatPane({
           className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
           onClick={() => setLightboxUrl(null)}
         >
-          <button
-            type="button"
-            onClick={() => setLightboxUrl(null)}
-            className="absolute top-4 right-4 min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
-            aria-label={t.close}
+          <div
+            className="absolute top-4 right-4 flex items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
           >
-            <X className="w-6 h-6" />
-          </button>
+            <button
+              type="button"
+              onClick={() => void handleSaveAttachment(lightboxUrl, lightboxName)}
+              className="min-h-[44px] px-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span>{language === 'bn' ? 'সেভ' : 'Save'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(null)}
+              className="min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              aria-label={t.close}
+            >
+              <X className="w-6 h-6" />
+            </button>
+          </div>
           <img
             src={lightboxUrl}
             alt={t.photoMessage}
@@ -946,6 +1129,23 @@ export function ChatPane({
             onClick={(e) => e.stopPropagation()}
           />
         </div>
+      )}
+
+      {streamLinkOpen && (
+        <StreamLinkModal
+          language={language}
+          onClose={() => setStreamLinkOpen(false)}
+          onSubmit={async (payload) => {
+            const isImage = payload.kind === 'image';
+            onSendMessage({
+              kind: isImage ? 'image' : 'file',
+              text: payload.caption || (isImage ? t.photoMessage : payload.fileName),
+              mediaUrl: payload.streamUrl,
+              fileName: payload.fileName,
+              fileMime: payload.mimeType,
+            });
+          }}
+        />
       )}
     </div>
   );

@@ -16,6 +16,7 @@ import {
   FileAudio,
   Film,
   Image as ImageIcon,
+  Link2,
   Loader2,
   Paperclip,
   Send,
@@ -28,17 +29,28 @@ import {
   deleteDeviceMessage,
   formatFileSize,
   loadMediaAsset,
-  MAX_MEDIA_FILE_BYTES,
   MAX_MESSAGE_TEXT_LENGTH,
   sendDeviceMediaMessage,
+  sendDeviceStreamLinkMessage,
   sendDeviceTextMessage,
   subscribeDeviceMessages,
   type DeviceMessage,
   type DeviceMessageSender,
   type LoadedMediaAsset,
 } from '../lib/deviceInbox';
+import { api } from '../lib/api';
+import {
+  buildFallbackLinkPreview,
+  extractFirstUrl,
+  isSafeExternalUrl,
+  normalizeUrlCandidate,
+} from '../lib/linkPreview';
+import { getFileBadgeLabel, resolveMimeType, saveAttachmentFile } from '../lib/mediaDownload';
 import { playInboxPopSound } from '../lib/screenShereBridge';
 import { FIRESTORE_QUOTA_MESSAGE, isFirestoreQuotaError } from '../lib/screenShereConfig';
+import type { LinkPreviewData } from '../../shared/types';
+import { LinkPreviewCard } from './LinkPreviewCard';
+import { StreamLinkModal } from './StreamLinkModal';
 
 interface DeviceInboxProps {
   deviceId: string;
@@ -62,14 +74,88 @@ function formatMessageTime(ms: number): string {
   }
 }
 
-function triggerDownload(url: string, fileName: string): void {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName || 'download';
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+const INLINE_URL_SPLIT_REGEX =
+  /((?:https?:\/\/[^\s<>"'()]+|(?:www\.)?(?:facebook\.com|fb\.watch|fb\.com|m\.facebook\.com|tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com|youtube\.com|youtu\.be|instagram\.com)\/[^\s<>"'()]+))/gi;
+
+const deviceLinkPreviewCache = new Map<string, LinkPreviewData>();
+
+function renderDeviceTextWithLinks(text: string, isMine: boolean) {
+  const parts = text.split(INLINE_URL_SPLIT_REGEX);
+  return parts.map((part, idx) => {
+    const normalized = idx % 2 === 1 ? normalizeUrlCandidate(part) : null;
+    if (normalized && isSafeExternalUrl(normalized)) {
+      return (
+        <a
+          key={`${idx}-${normalized}`}
+          href={normalized}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`underline break-all font-medium ${
+            isMine ? 'text-white decoration-white/75' : 'text-[#1E96FC] decoration-sky-400'
+          }`}
+        >
+          {part}
+        </a>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
+function DeviceLinkPreview({ url, isMine }: { url: string; isMine: boolean }) {
+  const [preview, setPreview] = useState<LinkPreviewData | null>(
+    () => deviceLinkPreviewCache.get(url) || buildFallbackLinkPreview(url)
+  );
+
+  useEffect(() => {
+    const cached = deviceLinkPreviewCache.get(url);
+    if (cached) {
+      setPreview(cached);
+      return;
+    }
+    const fallback = buildFallbackLinkPreview(url);
+    setPreview(fallback);
+    let cancelled = false;
+    api
+      .fetchLinkPreview(url)
+      .then((res) => {
+        if (!cancelled && res?.preview) {
+          deviceLinkPreviewCache.set(url, res.preview);
+          setPreview(res.preview);
+        }
+      })
+      .catch(() => {
+        // Keep branded fallback preview
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  if (!preview) return null;
+  return <LinkPreviewCard preview={preview} isMine={isMine} />;
+}
+
+async function performSaveAttachment(
+  url: string,
+  fileName: string,
+  mimeType: string | undefined,
+  onStatus: (msg: string | null, isError?: boolean) => void
+): Promise<void> {
+  try {
+    const result = await saveAttachmentFile({
+      url,
+      fileName: fileName || 'download',
+      mimeType: resolveMimeType(fileName || 'download', mimeType),
+    });
+    if (result.location) {
+      onStatus(`Saved to ${result.location}`);
+    } else {
+      onStatus(`Saved ${fileName || 'file'}`);
+    }
+  } catch (err) {
+    onStatus(err instanceof Error ? err.message : 'Could not save file.', true);
+  }
 }
 
 function MessageMediaAttachment({
@@ -77,11 +163,13 @@ function MessageMediaAttachment({
   message,
   isMine,
   onPreviewImage,
+  onSaveStatus,
 }: {
   deviceId: string;
   message: DeviceMessage;
   isMine: boolean;
-  onPreviewImage: (url: string, fileName: string) => void;
+  onPreviewImage: (url: string, fileName: string, mimeType?: string) => void;
+  onSaveStatus: (msg: string | null, isError?: boolean) => void;
 }) {
   const [asset, setAsset] = useState<LoadedMediaAsset | null>(null);
   const [loading, setLoading] = useState(false);
@@ -167,7 +255,7 @@ function MessageMediaAttachment({
       <div className="space-y-1.5">
         <button
           type="button"
-          onClick={() => onPreviewImage(asset.url, message.fileName)}
+          onClick={() => onPreviewImage(asset.url, message.fileName, asset.mimeType)}
           className="block overflow-hidden rounded-xl bg-black/5 cursor-pointer"
         >
           <img
@@ -184,7 +272,9 @@ function MessageMediaAttachment({
           <span className="truncate max-w-[180px]">{message.fileName}</span>
           <button
             type="button"
-            onClick={() => triggerDownload(asset.url, message.fileName)}
+            onClick={() =>
+              void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus)
+            }
             className="inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
@@ -206,7 +296,9 @@ function MessageMediaAttachment({
             </p>
             <button
               type="button"
-              onClick={() => triggerDownload(asset.url, message.fileName)}
+              onClick={() =>
+                void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus)
+              }
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#1E96FC] px-3 text-xs font-semibold text-white cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
@@ -232,7 +324,9 @@ function MessageMediaAttachment({
           </span>
           <button
             type="button"
-            onClick={() => triggerDownload(asset.url, message.fileName)}
+            onClick={() =>
+              void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus)
+            }
             className="inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
@@ -255,7 +349,9 @@ function MessageMediaAttachment({
           <span className="truncate max-w-[160px]">{message.fileName}</span>
           <button
             type="button"
-            onClick={() => triggerDownload(asset.url, message.fileName)}
+            onClick={() =>
+              void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus)
+            }
             className="inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
@@ -266,22 +362,40 @@ function MessageMediaAttachment({
     );
   }
 
+  const badge = getFileBadgeLabel(message.fileName, message.mimeType);
+  const badgeColor =
+    badge === 'APK'
+      ? 'bg-emerald-600 text-white'
+      : badge === 'PDF'
+        ? 'bg-rose-600 text-white'
+        : badge === 'ZIP'
+          ? 'bg-amber-600 text-white'
+          : isMine
+            ? 'bg-white/20 text-white'
+            : 'bg-sky-100 text-[#1E96FC]';
+
   return (
     <button
       type="button"
-      onClick={() => triggerDownload(asset.url, message.fileName)}
-      className={`flex w-full min-w-[200px] items-center gap-3 rounded-xl px-3 py-2 text-left cursor-pointer ${
-        isMine ? 'bg-sky-700/50 text-white' : 'bg-slate-100 text-slate-900'
+      onClick={() =>
+        void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus)
+      }
+      className={`flex w-full min-w-[220px] items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer ${
+        isMine ? 'bg-sky-700/50 text-white hover:bg-sky-700/65' : 'bg-slate-100 text-slate-900 hover:bg-slate-200/70'
       }`}
     >
-      <FileIcon className="h-5 w-5 shrink-0" />
+      <span
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tracking-wide ${badgeColor}`}
+      >
+        {badge}
+      </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium">{message.fileName || 'Attachment'}</p>
         <p className={`text-[11px] tabular-nums ${isMine ? 'text-sky-100' : 'text-slate-500'}`}>
-          {formatFileSize(message.fileSize)}
+          {badge} · {formatFileSize(message.fileSize)}
         </p>
       </div>
-      <Download className="h-4 w-4 shrink-0 opacity-80" />
+      <Download className="h-4 w-4 shrink-0 opacity-85" />
     </button>
   );
 }
@@ -308,7 +422,66 @@ export function DeviceInbox({
   const [clearingAll, setClearingAll] = useState(false);
   const [dragActive, setDragActive] = useState(false);
   const [syncRetryNonce, setSyncRetryNonce] = useState(0);
-  const [lightbox, setLightbox] = useState<{ url: string; fileName: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ url: string; fileName: string; mimeType?: string } | null>(null);
+  const [streamLinkOpen, setStreamLinkOpen] = useState(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [draftPreview, setDraftPreview] = useState<LinkPreviewData | null>(null);
+  const [dismissedPreviewUrl, setDismissedPreviewUrl] = useState<string | null>(null);
+  const saveToastTimerRef = useRef<number | null>(null);
+
+  const showSaveStatus = useCallback((msg: string | null, isError?: boolean) => {
+    if (!msg) return;
+    if (isError) {
+      setErrorBanner(msg);
+      return;
+    }
+    setSaveToast(msg);
+    if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
+    saveToastTimerRef.current = window.setTimeout(() => setSaveToast(null), 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    const detected = extractFirstUrl(textInput);
+    if (!detected) {
+      setDraftPreview(null);
+      setDismissedPreviewUrl(null);
+      return;
+    }
+    if (dismissedPreviewUrl === detected) {
+      setDraftPreview(null);
+      return;
+    }
+    const cached = deviceLinkPreviewCache.get(detected);
+    if (cached) {
+      setDraftPreview(cached);
+      return;
+    }
+    setDraftPreview(buildFallbackLinkPreview(detected));
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api
+        .fetchLinkPreview(detected)
+        .then((res) => {
+          if (!cancelled && res?.preview) {
+            deviceLinkPreviewCache.set(detected, res.preview);
+            setDraftPreview(res.preview);
+          }
+        })
+        .catch(() => {
+          // Keep fallback preview
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [textInput, dismissedPreviewUrl]);
 
   const mediaInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -370,16 +543,7 @@ export function DeviceInbox({
   }, [messages.length]);
 
   const stageIncomingFiles = useCallback((files: FileList | File[]) => {
-    const valid: File[] = [];
-    for (const file of Array.from(files)) {
-      if (file.size > MAX_MEDIA_FILE_BYTES) {
-        setErrorBanner(
-          `"${file.name}" exceeds the ${formatFileSize(MAX_MEDIA_FILE_BYTES)} inline limit.`
-        );
-        continue;
-      }
-      valid.push(file);
-    }
+    const valid = Array.from(files).filter((file) => file.size > 0);
     if (valid.length > 0) {
       setErrorBanner(null);
       setStagedFiles((prev) => [...prev, ...valid].slice(0, 6));
@@ -418,6 +582,8 @@ export function DeviceInbox({
       } finally {
         setSending(false);
         setUploadPercent(null);
+        setDraftPreview(null);
+        setDismissedPreviewUrl(null);
       }
     },
     [deviceId, sending, stagedFiles, textInput, viewerRole]
@@ -593,18 +759,27 @@ export function DeviceInbox({
                       deviceId={deviceId}
                       message={msg}
                       isMine={isMine}
-                      onPreviewImage={(url, fileName) => setLightbox({ url, fileName })}
+                      onPreviewImage={(url, fileName, mimeType) =>
+                        setLightbox({ url, fileName, mimeType })
+                      }
+                      onSaveStatus={showSaveStatus}
                     />
                   )}
-                  {msg.text && (
-                    <p
-                      className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed ${
-                        hasMedia ? 'mt-2' : ''
-                      }`}
-                    >
-                      {msg.text}
-                    </p>
-                  )}
+                  {msg.text && (() => {
+                    const firstUrl = extractFirstUrl(msg.text);
+                    return (
+                      <>
+                        <p
+                          className={`whitespace-pre-wrap break-words text-[15px] leading-relaxed ${
+                            hasMedia ? 'mt-2' : ''
+                          }`}
+                        >
+                          {renderDeviceTextWithLinks(msg.text, isMine)}
+                        </p>
+                        {firstUrl && <DeviceLinkPreview url={firstUrl} isMine={isMine} />}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div
@@ -650,6 +825,12 @@ export function DeviceInbox({
         )}
         <div ref={threadEndRef} />
       </div>
+
+      {saveToast && (
+        <div className="mx-3 my-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+          {saveToast}
+        </div>
+      )}
 
       {errorBanner && (
         <div className="mx-3 my-2 flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -722,6 +903,25 @@ export function DeviceInbox({
         </div>
       )}
 
+      {draftPreview && (
+        <div className="border-t border-slate-100 bg-white px-3 pt-2 pb-1">
+          <div className="relative">
+            <LinkPreviewCard preview={draftPreview} compact />
+            <button
+              type="button"
+              onClick={() => {
+                setDismissedPreviewUrl(draftPreview.url);
+                setDraftPreview(null);
+              }}
+              aria-label="Remove link preview"
+              className="absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-500 hover:text-slate-800 shadow-sm cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <form
         onSubmit={(e) => void handleSend(e)}
         className="shrink-0 flex items-end gap-1.5 border-t border-slate-200 bg-white px-2.5 py-2 pb-safe"
@@ -763,9 +963,21 @@ export function DeviceInbox({
           onClick={() => fileInputRef.current?.click()}
           disabled={sending}
           aria-label="Attach file"
+          title="Attach APK, PDF, document, or any file"
           className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0"
         >
           <Paperclip className="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStreamLinkOpen(true)}
+          disabled={sending}
+          aria-label="Share stream link"
+          title="Share stream link (no MB limit)"
+          className="flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0"
+        >
+          <Link2 className="h-5 w-5" />
         </button>
 
         <textarea
@@ -801,7 +1013,14 @@ export function DeviceInbox({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => triggerDownload(lightbox.url, lightbox.fileName)}
+                onClick={() =>
+                  void performSaveAttachment(
+                    lightbox.url,
+                    lightbox.fileName,
+                    lightbox.mimeType,
+                    showSaveStatus
+                  )
+                }
                 className="flex h-9 items-center gap-1.5 rounded-lg bg-white/15 px-3 text-xs font-medium cursor-pointer"
               >
                 <Download className="h-4 w-4" />
@@ -826,6 +1045,16 @@ export function DeviceInbox({
             />
           </div>
         </div>
+      )}
+
+      {streamLinkOpen && (
+        <StreamLinkModal
+          onClose={() => setStreamLinkOpen(false)}
+          onSubmit={async (payload) => {
+            await sendDeviceStreamLinkMessage(deviceId, viewerRole, payload);
+            showSaveStatus('Stream link sent to inbox');
+          }}
+        />
       )}
     </div>
   );

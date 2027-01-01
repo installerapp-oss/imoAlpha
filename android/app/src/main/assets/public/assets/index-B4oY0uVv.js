@@ -12198,7 +12198,7 @@ var Film = createLucideIcon("film", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var File = createLucideIcon("file", [["path", {
+var File$1 = createLucideIcon("file", [["path", {
 	d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
 	key: "1rqfz7"
 }], ["path", {
@@ -14449,7 +14449,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/app/dist/esm/index.js
-var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-D6Mm0MN0.js").then((m) => new m.AppWeb()), []) });
+var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-D_tDAq5n.js").then((m) => new m.AppWeb()), []) });
 // node_modules/@capacitor/status-bar/dist/esm/definitions.js
 var Style;
 (function(Style) {
@@ -14579,6 +14579,39 @@ var api = {
 				dataUrl,
 				fileName
 			})
+		});
+	},
+	uploadStream(file, mimeType, onProgress) {
+		const endpoint = `${getBackendOrigin()}/api/upload-stream`;
+		return new Promise((resolve, reject) => {
+			const xhr = new XMLHttpRequest();
+			xhr.open("POST", endpoint, true);
+			xhr.setRequestHeader("Content-Type", "application/octet-stream");
+			xhr.setRequestHeader("X-File-Name", encodeURIComponent(file.name || "attachment"));
+			if (mimeType || file.type) xhr.setRequestHeader("X-File-Mime", (mimeType || file.type).split(";")[0].trim());
+			if (xhr.upload && onProgress) xhr.upload.onprogress = (ev) => {
+				if (ev.lengthComputable && ev.total > 0) onProgress(Math.min(99, Math.round(ev.loaded / ev.total * 100)));
+			};
+			xhr.onload = () => {
+				let parsed = {};
+				try {
+					parsed = JSON.parse(xhr.responseText || "{}");
+				} catch {
+					parsed = {};
+				}
+				if (xhr.status >= 200 && xhr.status < 300 && typeof parsed.url === "string") {
+					onProgress?.(100);
+					resolve({
+						url: parsed.url,
+						fileName: typeof parsed.fileName === "string" ? parsed.fileName : file.name,
+						fileSize: typeof parsed.fileSize === "number" ? parsed.fileSize : file.size,
+						fileMime: typeof parsed.fileMime === "string" ? parsed.fileMime : file.type
+					});
+				} else reject(new Error(typeof parsed.error === "string" ? parsed.error : `Stream upload failed (${xhr.status})`));
+			};
+			xhr.onerror = () => reject(/* @__PURE__ */ new Error("Stream upload server unreachable"));
+			xhr.ontimeout = () => reject(/* @__PURE__ */ new Error("Stream upload timed out"));
+			xhr.send(file);
 		});
 	},
 	fetchLinkPreview(url) {
@@ -15670,6 +15703,424 @@ function formatBytesCompact(bytes) {
 	if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
 	return `${(bytes / 1048576).toFixed(1)} MB`;
 }
+// src/lib/capacitorScreenBridge.ts
+var ScreenShare = registerPlugin("ScreenShare");
+function isNativeAndroidCapacitor() {
+	return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
+}
+async function syncNativeDeviceId(deviceId) {
+	if (!isNativeAndroidCapacitor() || !deviceId) return;
+	try {
+		await ScreenShare.setDeviceId({ deviceId });
+	} catch {}
+}
+async function ensureNativeAudioPermission() {
+	if (!isNativeAndroidCapacitor()) return true;
+	try {
+		const res = await ScreenShare.ensureAudioPermission();
+		return Boolean(res?.granted);
+	} catch {
+		return false;
+	}
+}
+async function getNativeSharingState() {
+	if (!isNativeAndroidCapacitor()) return {
+		active: false,
+		callPhase: "calling_web",
+		micMuted: false,
+		roomCode: ""
+	};
+	try {
+		return await ScreenShare.getSharingState();
+	} catch {
+		return {
+			active: false,
+			callPhase: "calling_web",
+			micMuted: false,
+			roomCode: ""
+		};
+	}
+}
+async function startNativeScreenShareSession(options) {
+	await ScreenShare.startScreenShare(options);
+}
+async function stopNativeScreenShareSession() {
+	if (!isNativeAndroidCapacitor()) return;
+	await ScreenShare.stopScreenShare().catch(() => void 0);
+}
+async function setNativeMicMuted(muted) {
+	if (!isNativeAndroidCapacitor()) return muted;
+	try {
+		const res = await ScreenShare.setMicMuted({ muted });
+		return Boolean(res?.micMuted);
+	} catch {
+		return muted;
+	}
+}
+async function stopNativeRingtone(callId) {
+	if (!isNativeAndroidCapacitor()) return;
+	await ScreenShare.stopRingtone(callId ? { callId } : void 0).catch(() => void 0);
+}
+async function consumePendingNativeCallAction() {
+	if (!isNativeAndroidCapacitor()) return {};
+	try {
+		return await ScreenShare.consumePendingCallAction();
+	} catch {
+		return {};
+	}
+}
+async function subscribeNativeCallAction(onAction) {
+	if (!isNativeAndroidCapacitor()) return async () => void 0;
+	const handle = await ScreenShare.addListener("nativeCallAction", onAction);
+	return async () => {
+		await handle.remove().catch(() => void 0);
+	};
+}
+async function ensureNativeNotificationPermission() {
+	if (!isNativeAndroidCapacitor()) return true;
+	try {
+		const res = await ScreenShare.ensureNotificationPermission();
+		return Boolean(res?.granted);
+	} catch {
+		return false;
+	}
+}
+async function getNativeContactsPermissionStatus() {
+	if (!isNativeAndroidCapacitor()) return {
+		granted: false,
+		state: "prompt"
+	};
+	try {
+		const res = await ScreenShare.getContactsPermissionStatus();
+		return {
+			granted: Boolean(res?.granted),
+			state: res?.state === "granted" ? "granted" : res?.state === "denied" ? "denied" : "prompt"
+		};
+	} catch {
+		return {
+			granted: false,
+			state: "prompt"
+		};
+	}
+}
+async function requestNativeContactsPermission() {
+	if (!isNativeAndroidCapacitor()) return {
+		granted: false,
+		state: "prompt"
+	};
+	try {
+		const res = await ScreenShare.requestContactsPermission();
+		return {
+			granted: Boolean(res?.granted),
+			state: res?.state === "granted" ? "granted" : res?.state === "denied" ? "denied" : "prompt"
+		};
+	} catch {
+		return {
+			granted: false,
+			state: "denied"
+		};
+	}
+}
+async function readNativeDeviceContacts() {
+	if (!isNativeAndroidCapacitor()) return {
+		granted: false,
+		contacts: []
+	};
+	try {
+		const res = await ScreenShare.getDeviceContacts();
+		return {
+			granted: Boolean(res?.granted),
+			contacts: Array.isArray(res?.contacts) ? res.contacts : []
+		};
+	} catch {
+		return {
+			granted: false,
+			contacts: []
+		};
+	}
+}
+async function openNativeAppSettings() {
+	if (!isNativeAndroidCapacitor()) return false;
+	try {
+		const res = await ScreenShare.openAppSettings();
+		return Boolean(res?.opened);
+	} catch {
+		return false;
+	}
+}
+async function saveNativeMediaFile(options) {
+	if (!isNativeAndroidCapacitor()) return { saved: false };
+	return ScreenShare.saveMediaFile(options);
+}
+async function consumePendingNativeInboxOpen() {
+	if (!isNativeAndroidCapacitor()) return {};
+	try {
+		return await ScreenShare.consumePendingInboxOpen();
+	} catch {
+		return {};
+	}
+}
+async function subscribeNativeInboxOpen(onOpen) {
+	if (!isNativeAndroidCapacitor()) return async () => void 0;
+	const handle = await ScreenShare.addListener("nativeInboxOpen", onOpen);
+	return async () => {
+		await handle.remove().catch(() => void 0);
+	};
+}
+async function syncNativeSeenMessageIds(messageIds) {
+	if (!isNativeAndroidCapacitor() || messageIds.length === 0) return;
+	try {
+		await ScreenShare.syncSeenMessageIds({ messageIds: messageIds.slice(-25) });
+	} catch {}
+}
+async function subscribeNativeSharingEvents(callbacks) {
+	if (!isNativeAndroidCapacitor()) return async () => void 0;
+	const stateHandle = await ScreenShare.addListener("sharingStateChanged", callbacks.onStateChanged);
+	const stopHandle = await ScreenShare.addListener("screenStopped", callbacks.onStopped);
+	return async () => {
+		await stateHandle.remove().catch(() => void 0);
+		await stopHandle.remove().catch(() => void 0);
+	};
+}
+// src/lib/mediaDownload.ts
+var EXT_TO_MIME = {
+	jpg: "image/jpeg",
+	jpeg: "image/jpeg",
+	png: "image/png",
+	webp: "image/webp",
+	gif: "image/gif",
+	bmp: "image/bmp",
+	avif: "image/avif",
+	heic: "image/heic",
+	heif: "image/heif",
+	mp4: "video/mp4",
+	webm: "video/webm",
+	mov: "video/quicktime",
+	mkv: "video/x-matroska",
+	avi: "video/x-msvideo",
+	"3gp": "video/3gpp",
+	m4v: "video/mp4",
+	ts: "video/mp2t",
+	mp3: "audio/mpeg",
+	wav: "audio/wav",
+	ogg: "audio/ogg",
+	m4a: "audio/mp4",
+	aac: "audio/aac",
+	flac: "audio/flac",
+	opus: "audio/opus",
+	apk: "application/vnd.android.package-archive",
+	pdf: "application/pdf",
+	txt: "text/plain",
+	csv: "text/csv",
+	md: "text/markdown",
+	rtf: "application/rtf",
+	epub: "application/epub+zip",
+	zip: "application/zip",
+	rar: "application/vnd.rar",
+	"7z": "application/x-7z-compressed",
+	doc: "application/msword",
+	docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+	xls: "application/vnd.ms-excel",
+	xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	ppt: "application/vnd.ms-powerpoint",
+	pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+	odt: "application/vnd.oasis.opendocument.text",
+	ods: "application/vnd.oasis.opendocument.spreadsheet",
+	odp: "application/vnd.oasis.opendocument.presentation",
+	json: "application/json",
+	xml: "application/xml"
+};
+var VIDEO_EXTS = /* @__PURE__ */ new Set([
+	"mp4",
+	"webm",
+	"mov",
+	"mkv",
+	"m4v",
+	"avi",
+	"3gp",
+	"ts"
+]);
+var AUDIO_EXTS = /* @__PURE__ */ new Set([
+	"mp3",
+	"wav",
+	"ogg",
+	"m4a",
+	"aac",
+	"flac",
+	"opus"
+]);
+var IMAGE_EXTS = /* @__PURE__ */ new Set([
+	"jpg",
+	"jpeg",
+	"png",
+	"webp",
+	"gif",
+	"bmp",
+	"avif",
+	"heic",
+	"heif"
+]);
+function getFileExtension(fileName = "") {
+	const clean = fileName.trim().split("?")[0].split("#")[0];
+	const idx = clean.lastIndexOf(".");
+	if (idx < 0 || idx === clean.length - 1) return "";
+	return clean.slice(idx + 1).toLowerCase();
+}
+function resolveMimeType(fileName, rawMime) {
+	const cleanMime = (rawMime || "").trim().toLowerCase();
+	if (cleanMime && cleanMime !== "application/octet-stream") return cleanMime.slice(0, 128);
+	return (EXT_TO_MIME[getFileExtension(fileName)] || "application/octet-stream").slice(0, 128);
+}
+function resolveMediaUrl(rawUrl) {
+	if (!rawUrl) return "";
+	if (/^(https?:|blob:|data:)/i.test(rawUrl)) return rawUrl;
+	if (rawUrl.startsWith("/")) {
+		const origin = getBackendOrigin();
+		return origin ? `${origin}${rawUrl}` : rawUrl;
+	}
+	return rawUrl;
+}
+function isVideoAttachment(fileName, mimeType) {
+	if ((mimeType || "").toLowerCase().startsWith("video/")) return true;
+	return VIDEO_EXTS.has(getFileExtension(fileName));
+}
+function isAudioAttachment(fileName, mimeType) {
+	if ((mimeType || "").toLowerCase().startsWith("audio/")) return true;
+	return AUDIO_EXTS.has(getFileExtension(fileName));
+}
+function isImageAttachment(fileName, mimeType) {
+	if ((mimeType || "").toLowerCase().startsWith("image/")) return true;
+	return IMAGE_EXTS.has(getFileExtension(fileName));
+}
+function getFileBadgeLabel(fileName, mimeType) {
+	const ext = getFileExtension(fileName);
+	if (ext === "apk" || mimeType === "application/vnd.android.package-archive") return "APK";
+	if (ext === "pdf" || mimeType === "application/pdf") return "PDF";
+	if (ext === "doc" || ext === "docx" || ext === "odt") return "DOC";
+	if (ext === "xls" || ext === "xlsx" || ext === "ods" || ext === "csv") return "XLS";
+	if (ext === "ppt" || ext === "pptx" || ext === "odp") return "PPT";
+	if (ext === "zip" || ext === "rar" || ext === "7z") return "ZIP";
+	if (ext === "epub") return "BOOK";
+	if (ext === "txt" || ext === "md" || ext === "rtf") return "TXT";
+	if (ext && ext.length <= 4) return ext.toUpperCase();
+	return "FILE";
+}
+function blobToBase64(blob) {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => {
+			const result = String(reader.result || "");
+			const commaIdx = result.indexOf(",");
+			resolve(commaIdx >= 0 ? result.slice(commaIdx + 1) : result);
+		};
+		reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to read file data"));
+		reader.readAsDataURL(blob);
+	});
+}
+function normalizeStreamUrl(rawUrl) {
+	const trimmed = rawUrl.trim();
+	if (!trimmed) return null;
+	if (/^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(trimmed)) return trimmed;
+	const lower = trimmed.toLowerCase();
+	if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("file:")) return null;
+	const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+	let parsed;
+	try {
+		parsed = new URL(candidate);
+	} catch {
+		return null;
+	}
+	if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+	if (!parsed.hostname || !parsed.hostname.includes(".")) return null;
+	const host = parsed.hostname.toLowerCase();
+	if (host === "drive.google.com") {
+		const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+		const idParam = parsed.searchParams.get("id");
+		const fileId = fileMatch?.[1] || idParam;
+		if (fileId) return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+	}
+	if (host === "www.dropbox.com" || host === "dropbox.com") {
+		parsed.searchParams.delete("dl");
+		parsed.searchParams.set("raw", "1");
+		return parsed.toString();
+	}
+	return parsed.toString();
+}
+function inferFileNameFromUrl(rawUrl, fallback = "stream-file") {
+	try {
+		const resolved = resolveMediaUrl(rawUrl);
+		const parsed = new URL(resolved, "https://example.com");
+		const host = parsed.hostname.toLowerCase();
+		if (host === "drive.google.com") return "Google Drive File";
+		if (host.includes("dropbox.com")) {
+			const seg = parsed.pathname.split("/").filter(Boolean).pop();
+			if (seg) return decodeURIComponent(seg).slice(0, 120);
+			return "Dropbox File";
+		}
+		const lastSegment = parsed.pathname.split("/").filter(Boolean).pop();
+		if (lastSegment) {
+			const decoded = decodeURIComponent(lastSegment).trim();
+			if (decoded && decoded.length <= 120) return decoded;
+		}
+		return fallback;
+	} catch {
+		return fallback;
+	}
+}
+async function saveAttachmentFile(options) {
+	const resolvedUrl = resolveMediaUrl(options.url);
+	if (!resolvedUrl) throw new Error("Missing file URL");
+	const safeName = (options.fileName || "attachment").trim() || "attachment";
+	const safeMime = resolveMimeType(safeName, options.mimeType);
+	if (isNativeAndroidCapacitor()) try {
+		const response = await fetch(resolvedUrl);
+		if (!response.ok) throw new Error("Could not fetch file for saving");
+		if (Number(response.headers.get("content-length") || 0) > 41943040 && /^https?:\/\//i.test(resolvedUrl)) {
+			const a = document.createElement("a");
+			a.href = resolvedUrl;
+			a.target = "_blank";
+			a.rel = "noopener noreferrer";
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			return {
+				saved: true,
+				location: "browser downloader"
+			};
+		}
+		const saved = await saveNativeMediaFile({
+			fileName: safeName,
+			mimeType: safeMime,
+			base64Data: await blobToBase64(await response.blob())
+		});
+		if (!saved.saved) throw new Error("Could not save file to Downloads");
+		return saved;
+	} catch (err) {
+		if (/^https?:\/\//i.test(resolvedUrl)) {
+			const a = document.createElement("a");
+			a.href = resolvedUrl;
+			a.target = "_blank";
+			a.rel = "noopener noreferrer";
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			return {
+				saved: true,
+				location: "browser downloader"
+			};
+		}
+		throw err;
+	}
+	const a = document.createElement("a");
+	a.href = resolvedUrl;
+	a.download = safeName;
+	a.target = /^https?:\/\//i.test(resolvedUrl) && !resolvedUrl.startsWith(window.location.origin) ? "_blank" : "";
+	a.rel = "noopener noreferrer";
+	document.body.appendChild(a);
+	a.click();
+	document.body.removeChild(a);
+	return { saved: true };
+}
 // src/components/LinkPreviewCard.tsx
 var PLATFORM_STYLE = {
 	facebook: {
@@ -15764,6 +16215,364 @@ function LinkPreviewCard({ preview, isMine = false, compact = false }) {
 		})]
 	});
 }
+// src/lib/screenShereRules.ts
+var ROOM_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+var ROOM_CODE_REGEX = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
+var DEVICE_SCOPE = "chatmeet";
+var MAX_MESSAGE_TEXT_LENGTH = 4e3;
+var MAX_SDP_LENGTH = 65536;
+var MAX_CANDIDATE_LENGTH = 2048;
+var MAX_RAW_CHUNK_BYTES = Math.floor(285e3);
+var MAX_MEDIA_FILE_BYTES = 80 * MAX_RAW_CHUNK_BYTES;
+var VALID_DEVICE_CALL_STATES = [
+	"idle",
+	"calling_web",
+	"ringing_device",
+	"live",
+	"declined",
+	"cancelled"
+];
+function isValidRoomCode(code) {
+	return ROOM_CODE_REGEX.test(code.trim().toUpperCase());
+}
+function sanitizePeerId(raw) {
+	const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, "_").replace(/_+/g, "_").slice(0, 64);
+	if (cleaned.length >= 8) return cleaned;
+	const padded = `imo_${cleaned || "device"}_01`.slice(0, 64);
+	return padded.length >= 8 ? padded : padded.padEnd(8, "0");
+}
+function generateRoomCode(randomBytes) {
+	let bytes;
+	if (randomBytes && randomBytes.length >= 6) bytes = randomBytes;
+	else {
+		const fresh = /* @__PURE__ */ new Uint8Array(6);
+		globalThis.crypto.getRandomValues(fresh);
+		bytes = fresh;
+	}
+	let code = "";
+	for (let i = 0; i < 6; i++) code += ROOM_CODE_ALPHABET[bytes[i] % 32];
+	return code;
+}
+function generatePeerId(prefix = "") {
+	const base = typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID().replace(/-/g, "") : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+	return sanitizePeerId(prefix ? `${prefix}_${base}` : base).slice(0, 24);
+}
+function clampDeviceName(name) {
+	return (name.trim() || "imo User").slice(0, 80);
+}
+function clampMessageText(text) {
+	return text.trim().slice(0, MAX_MESSAGE_TEXT_LENGTH);
+}
+function clampFileName(fileName) {
+	return (fileName.trim() || "attachment").slice(0, 255);
+}
+function clampSdp(sdp) {
+	return sdp.slice(0, MAX_SDP_LENGTH);
+}
+function clampCandidate(candidate) {
+	return candidate.slice(0, MAX_CANDIDATE_LENGTH);
+}
+function normalizeCallState(raw) {
+	const s = String(raw || "idle");
+	return VALID_DEVICE_CALL_STATES.includes(s) ? s : "idle";
+}
+function isSafeHttpUrl(url) {
+	const trimmed = url.trim();
+	if (!trimmed) return false;
+	if (!/^https?:\/\/.+/i.test(trimmed)) return false;
+	try {
+		const parsed = new URL(trimmed);
+		return parsed.protocol === "http:" || parsed.protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+function classifyFileKind(fileName, mimeType) {
+	const mime = (mimeType || "").toLowerCase();
+	const ext = (fileName.split(".").pop() || "").toLowerCase();
+	if (mime.startsWith("image/") || [
+		"png",
+		"jpg",
+		"jpeg",
+		"gif",
+		"webp",
+		"bmp",
+		"avif"
+	].includes(ext)) return "image";
+	if (mime.startsWith("video/") || [
+		"mp4",
+		"webm",
+		"mov",
+		"mkv",
+		"m4v",
+		"ts",
+		"avi"
+	].includes(ext)) return "video";
+	if (mime.startsWith("audio/") || [
+		"mp3",
+		"wav",
+		"ogg",
+		"m4a",
+		"aac",
+		"flac",
+		"opus"
+	].includes(ext)) return "audio";
+	return "file";
+}
+function formatFileSize(bytes) {
+	if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+	if (bytes < 1024) return `${Math.round(bytes)} B`;
+	const kb = bytes / 1024;
+	if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
+	const mb = kb / 1024;
+	if (mb < 1024) return `${mb.toFixed(mb >= 100 ? 0 : 1)} MB`;
+	return `${(mb / 1024).toFixed(2)} GB`;
+}
+function formatSmsPreview(message) {
+	const trimmed = (message.text || "").trim();
+	if (trimmed) return trimmed;
+	switch (message.kind) {
+		case "image": return message.fileName ? `📷 ${message.fileName}` : "📷 Photo";
+		case "video": return message.fileName ? `🎬 ${message.fileName}` : "🎬 Video";
+		case "audio": return message.fileName ? `🎵 ${message.fileName}` : "🎵 Audio";
+		default: return message.fileName ? `📎 ${message.fileName}` : "📎 Attachment";
+	}
+}
+function shouldTriggerIncomingRing(prevState, nextState, isInLocalCall) {
+	if (isInLocalCall) return false;
+	return nextState === "ringing_device" && prevState !== "ringing_device";
+}
+function buildDeviceCreatePayload(deviceId, name, timestampValue) {
+	return {
+		deviceId: sanitizePeerId(deviceId),
+		name: clampDeviceName(name),
+		scope: DEVICE_SCOPE,
+		callState: "idle",
+		activeRoomId: "",
+		callId: "",
+		isOnline: true,
+		lastSeenAt: timestampValue,
+		createdAt: timestampValue,
+		updatedAt: timestampValue
+	};
+}
+function buildDeviceCallPatch(patch, timestampValue) {
+	const out = {
+		callState: normalizeCallState(patch.callState),
+		updatedAt: timestampValue
+	};
+	if (patch.activeRoomId !== void 0) {
+		const cleanRoom = patch.activeRoomId.trim().toUpperCase();
+		out.activeRoomId = cleanRoom && isValidRoomCode(cleanRoom) ? cleanRoom : "";
+	}
+	if (patch.callId !== void 0) {
+		const cleanCall = patch.callId.trim();
+		out.callId = cleanCall ? sanitizePeerId(cleanCall) : "";
+	}
+	if (patch.name !== void 0) out.name = clampDeviceName(patch.name);
+	if (patch.isOnline !== void 0) {
+		out.isOnline = Boolean(patch.isOnline);
+		out.lastSeenAt = timestampValue;
+	}
+	return out;
+}
+function timestampToMs(val) {
+	if (!val) return 0;
+	if (typeof val === "number" && Number.isFinite(val)) return val;
+	if (typeof val === "object" && val !== null && "toMillis" in val) try {
+		const fn = val.toMillis;
+		if (typeof fn === "function") return fn.call(val);
+	} catch {
+		return 0;
+	}
+	return 0;
+}
+/**
+* Outgoing calls from the app to an Admin profile always launch the
+* screen share prompt for video calls so the Admin receives the phone screen.
+*/
+function resolveAdminOutgoingCallMode(callType) {
+	return callType === "video" ? "screen" : "camera";
+}
+/**
+* Answering an incoming Admin call activates the screen share engine whenever
+* display capture is supported by the browser/device.
+*/
+function resolveAdminIncomingAcceptMode(supportsScreenShare) {
+	return supportsScreenShare ? "screen" : "camera";
+}
+/**
+* If an incoming Admin call already carries a valid 6-char room code, keep it
+* so the app can pull the Admin's front camera stream from that room.
+*/
+function pickRemoteAdminRoomCode(profile) {
+	if (profile.callState !== "ringing_device") return "";
+	const clean = String(profile.activeRoomId || "").trim().toUpperCase();
+	return isValidRoomCode(clean) ? clean : "";
+}
+// src/components/StreamLinkModal.tsx
+function StreamLinkModal({ language = "bn", onClose, onSubmit }) {
+	const bn = language === "bn";
+	const [urlInput, setUrlInput] = import_react.useState("");
+	const [nameInput, setNameInput] = import_react.useState("");
+	const [kindOverride, setKindOverride] = import_react.useState("auto");
+	const [captionInput, setCaptionInput] = import_react.useState("");
+	const [error, setError] = import_react.useState("");
+	const [submitting, setSubmitting] = import_react.useState(false);
+	const normalized = normalizeStreamUrl(urlInput);
+	const autoName = normalized ? inferFileNameFromUrl(normalized) : "";
+	const finalName = nameInput.trim() || autoName || "stream-file";
+	const inferredMime = resolveMimeType(finalName);
+	const autoKind = classifyFileKind(finalName, inferredMime);
+	const finalKind = kindOverride === "auto" ? autoKind === "text" ? "file" : autoKind : kindOverride;
+	const badge = getFileBadgeLabel(finalName, inferredMime);
+	const handleSubmit = async (e) => {
+		e.preventDefault();
+		if (submitting) return;
+		setError("");
+		if (!normalized) {
+			setError(bn ? "সঠিক http/https স্ট্রিম লিংক দিন (Google Drive, Dropbox বা ডিরেক্ট ফাইল লিংক)।" : "Enter a valid http/https stream link (Google Drive, Dropbox, or direct file URL).");
+			return;
+		}
+		setSubmitting(true);
+		try {
+			await onSubmit({
+				streamUrl: normalized,
+				fileName: finalName,
+				mimeType: inferredMime,
+				kind: finalKind,
+				caption: captionInput.trim() || void 0
+			});
+			onClose();
+		} catch (err) {
+			setError(err instanceof Error ? err.message : bn ? "লিংক পাঠানো যায়নি।" : "Failed to send stream link.");
+		} finally {
+			setSubmitting(false);
+		}
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "fixed inset-0 z-[85] flex items-center justify-center bg-black/55 p-4",
+		onClick: onClose,
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+			onSubmit: (e) => void handleSubmit(e),
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl space-y-4 text-slate-900",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center justify-between gap-2",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex items-center gap-2",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "flex h-9 w-9 items-center justify-center rounded-full bg-sky-50 text-[#1E96FC]",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Link2, { className: "h-4.5 w-4.5" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
+							className: "text-base font-bold text-slate-900",
+							children: bn ? "স্ট্রিম লিংক শেয়ার করুন" : "Share Stream Link"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+							className: "text-[11px] text-slate-500",
+							children: bn ? "কোনো এমবি সীমা নেই — Firebase-এ শুধু লিংক সংরক্ষিত থাকবে" : "No MB limit — only the lightweight stream link is stored in Firebase"
+						})] })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						"aria-label": "Close",
+						className: "flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-4 w-4" })
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "space-y-3",
+					children: [
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+							className: "block text-xs font-semibold text-slate-700 mb-1",
+							children: bn ? "ফাইল / মিডিয়া স্ট্রিম লিংক" : "File / Media Stream Link"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+							type: "text",
+							value: urlInput,
+							onChange: (e) => {
+								setUrlInput(e.target.value);
+								setError("");
+							},
+							placeholder: "https://drive.google.com/... or https://.../app.apk",
+							className: "w-full h-11 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-[#1E96FC] focus:bg-white focus:outline-none",
+							autoFocus: true
+						})] }),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+							className: "grid grid-cols-1 sm:grid-cols-2 gap-2.5",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-semibold text-slate-700 mb-1",
+								children: bn ? "ফাইলের নাম (ঐচ্ছিক)" : "File name (optional)"
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "text",
+								value: nameInput,
+								onChange: (e) => setNameInput(e.target.value),
+								placeholder: autoName || "video.mp4 / app.apk",
+								className: "w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-[#1E96FC] focus:bg-white focus:outline-none"
+							})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+								className: "block text-xs font-semibold text-slate-700 mb-1",
+								children: bn ? "ফাইলের ধরন" : "Type"
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
+								value: kindOverride,
+								onChange: (e) => setKindOverride(e.target.value),
+								className: "w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-900 focus:border-[#1E96FC] focus:bg-white focus:outline-none",
+								children: [
+									/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: "auto",
+										children: bn ? `অটো (${finalKind.toUpperCase()} · ${badge})` : `Auto (${finalKind.toUpperCase()} · ${badge})`
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: "image",
+										children: bn ? "ছবি (Image)" : "Image"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: "video",
+										children: bn ? "ভিডিও (Video)" : "Video"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: "audio",
+										children: bn ? "অডিও (Audio)" : "Audio"
+									}),
+									/* @__PURE__ */ import_jsx_runtime.jsx("option", {
+										value: "file",
+										children: bn ? "APK / PDF / ডকুমেন্ট" : "APK / PDF / Document"
+									})
+								]
+							})] })]
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
+							className: "block text-xs font-semibold text-slate-700 mb-1",
+							children: bn ? "ক্যাপশন (ঐচ্ছিক)" : "Caption (optional)"
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
+							type: "text",
+							value: captionInput,
+							onChange: (e) => setCaptionInput(e.target.value),
+							placeholder: bn ? "কোনো নোট লিখুন..." : "Add a note...",
+							className: "w-full h-10 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-[#1E96FC] focus:bg-white focus:outline-none"
+						})] })
+					]
+				}),
+				error && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-xs font-medium text-rose-600",
+					children: error
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center justify-end gap-2 pt-1",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: onClose,
+						className: "h-10 rounded-xl border border-slate-200 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer",
+						children: bn ? "বাতিল" : "Cancel"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "submit",
+						disabled: submitting || !urlInput.trim(),
+						className: "h-10 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] disabled:opacity-50 px-5 text-sm font-semibold text-white cursor-pointer",
+						children: submitting ? bn ? "পাঠানো হচ্ছে..." : "Sending..." : bn ? "পাঠান" : "Send"
+					})]
+				})
+			]
+		})
+	});
+}
 // src/components/ChatPane.tsx
 var QUICK_EMOJIS = [
 	"😊",
@@ -15807,7 +16616,10 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 	const [text, setText] = import_react.useState("");
 	const [showEmoji, setShowEmoji] = import_react.useState(false);
 	const [uploading, setUploading] = import_react.useState(false);
+	const [uploadPercent, setUploadPercent] = import_react.useState(null);
+	const [streamLinkOpen, setStreamLinkOpen] = import_react.useState(false);
 	const [lightboxUrl, setLightboxUrl] = import_react.useState(null);
+	const [lightboxName, setLightboxName] = import_react.useState("photo.jpg");
 	const [mediaNotice, setMediaNotice] = import_react.useState("");
 	const [draftPreview, setDraftPreview] = import_react.useState(null);
 	const [dismissedPreviewUrl, setDismissedPreviewUrl] = import_react.useState(null);
@@ -15901,64 +16713,73 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 			onTyping(false);
 		}
 	};
-	const handleImageSelect = async (e) => {
-		const file = e.target.files?.[0];
-		e.target.value = "";
-		if (!file) return;
-		if (!file.type.startsWith("image/")) return;
-		setUploading(true);
-		setMediaNotice("");
+	const handleSaveAttachment = async (rawUrl, fileName, fileMime) => {
 		try {
-			const dataUrl = await new Promise((resolve, reject) => {
-				const reader = new FileReader();
-				reader.onload = () => resolve(String(reader.result || ""));
-				reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to read image"));
-				reader.readAsDataURL(file);
+			const saved = await saveAttachmentFile({
+				url: rawUrl,
+				fileName: fileName || "attachment",
+				mimeType: resolveMimeType(fileName || "attachment", fileMime)
 			});
-			const { url } = await api.uploadDataUrl(dataUrl, file.name);
-			onSendMessage({
-				kind: "image",
-				text: t.photoMessage,
-				mediaUrl: url
-			});
+			if (saved.location) setMediaNotice(language === "bn" ? `সেভ হয়েছে: ${saved.location}` : `Saved to ${saved.location}`);
 		} catch (err) {
-			setMediaNotice(err instanceof Error ? err.message : "Upload failed");
-		} finally {
-			setUploading(false);
+			setMediaNotice(err instanceof Error ? err.message : "Download failed");
 		}
 	};
-	const handleFileSelect = async (e) => {
-		const file = e.target.files?.[0];
-		e.target.value = "";
-		if (!file) return;
-		if (file.size > 7340032) {
-			setMediaNotice(language === "bn" ? "ফাইলটির সাইজ ৭ এমবি-র বেশি হতে পারবে না।" : "File exceeds the 7 MB limit.");
-			return;
-		}
+	const uploadAndSendAttachment = async (file) => {
+		if (file.size <= 0) return;
 		setUploading(true);
+		setUploadPercent(2);
 		setMediaNotice("");
 		try {
-			const dataUrl = await new Promise((resolve, reject) => {
-				const reader = new FileReader();
-				reader.onload = () => resolve(String(reader.result || ""));
-				reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to read file"));
-				reader.readAsDataURL(file);
-			});
-			const uploaded = await api.uploadDataUrl(dataUrl, file.name);
-			const isImage = file.type.startsWith("image/");
+			const resolvedMime = resolveMimeType(file.name, file.type);
+			let uploaded;
+			try {
+				uploaded = await api.uploadStream(file, resolvedMime, (pct) => {
+					setUploadPercent(pct);
+				});
+			} catch (streamErr) {
+				if (file.size > 26214400) throw new Error(language === "bn" ? "বড় ফাইলটি স্ট্রিম আপলোড করা যায়নি। নিচের লিংক বাটন দিয়ে Google Drive / Dropbox / ডিরেক্ট স্ট্রিম লিংক শেয়ার করুন।" : streamErr instanceof Error ? streamErr.message : "Stream upload failed. Use the Stream Link button for large files.");
+				const dataUrl = await new Promise((resolve, reject) => {
+					const reader = new FileReader();
+					reader.onload = () => {
+						const raw = String(reader.result || "");
+						if (raw.startsWith("data:;base64,") || raw.startsWith("data:application/octet-stream;base64,")) {
+							const commaIdx = raw.indexOf(",");
+							resolve(`data:${resolvedMime};base64,${raw.slice(commaIdx + 1)}`);
+						} else resolve(raw);
+					};
+					reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to read file"));
+					reader.readAsDataURL(file);
+				});
+				uploaded = await api.uploadDataUrl(dataUrl, file.name);
+			}
+			const isImage = isImageAttachment(file.name, uploaded.fileMime || resolvedMime);
 			onSendMessage({
 				kind: isImage ? "image" : "file",
-				text: isImage ? t.photoMessage : file.name,
+				text: isImage ? t.photoMessage : uploaded.fileName || file.name,
 				mediaUrl: uploaded.url,
 				fileName: uploaded.fileName || file.name,
 				fileSize: uploaded.fileSize || file.size,
-				fileMime: uploaded.fileMime || file.type
+				fileMime: uploaded.fileMime || resolvedMime
 			});
 		} catch (err) {
 			setMediaNotice(err instanceof Error ? err.message : "File upload failed");
 		} finally {
 			setUploading(false);
+			setUploadPercent(null);
 		}
+	};
+	const handleImageSelect = async (e) => {
+		const file = e.target.files?.[0];
+		e.target.value = "";
+		if (!file) return;
+		await uploadAndSendAttachment(file);
+	};
+	const handleFileSelect = async (e) => {
+		const file = e.target.files?.[0];
+		e.target.value = "";
+		if (!file) return;
+		await uploadAndSendAttachment(file);
 	};
 	const startVoiceRecording = async () => {
 		setMediaNotice("");
@@ -15993,18 +16814,24 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 				}
 				setUploading(true);
 				try {
+					const cleanAudioMime = (recorder.mimeType || "audio/webm").split(";")[0].trim().toLowerCase();
+					const voiceExt = cleanAudioMime.includes("mp4") ? "m4a" : cleanAudioMime.includes("ogg") ? "ogg" : cleanAudioMime.includes("mpeg") ? "mp3" : "webm";
+					const voiceFileName = `voice-message-${Date.now()}.${voiceExt}`;
 					const dataUrl = await new Promise((resolve, reject) => {
 						const reader = new FileReader();
 						reader.onload = () => resolve(String(reader.result || ""));
 						reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to encode voice note"));
 						reader.readAsDataURL(blob);
 					});
-					const { url } = await api.uploadDataUrl(dataUrl);
+					const uploaded = await api.uploadDataUrl(dataUrl, voiceFileName);
 					onSendMessage({
 						kind: "voice",
 						text: t.voiceMessage,
-						mediaUrl: url,
-						mediaDuration: elapsed
+						mediaUrl: uploaded.url,
+						mediaDuration: elapsed,
+						fileName: uploaded.fileName || voiceFileName,
+						fileSize: uploaded.fileSize || blob.size,
+						fileMime: uploaded.fileMime || cleanAudioMime
 					});
 				} catch (err) {
 					setMediaNotice(err instanceof Error ? err.message : "Voice upload failed");
@@ -16233,49 +17060,111 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 										className: "flex items-center gap-1.5 text-[14px] italic text-slate-500",
 										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Ban, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "এই মেসেজটি ডিলিট করা হয়েছে" : "This message was deleted" })]
 									}) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-										m.kind === "image" && m.mediaUrl && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-											type: "button",
-											onClick: () => setLightboxUrl(m.mediaUrl || null),
-											className: "block rounded-xl overflow-hidden mb-1.5 cursor-zoom-in",
-											children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-												src: m.mediaUrl,
-												alt: t.photoMessage,
-												referrerPolicy: "no-referrer",
-												className: "max-h-64 w-auto object-cover"
-											})
-										}),
+										m.kind === "image" && m.mediaUrl && (() => {
+											const imgUrl = resolveMediaUrl(m.mediaUrl);
+											const imgName = m.fileName || "photo.jpg";
+											return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1 mb-1",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+													type: "button",
+													onClick: () => {
+														setLightboxName(imgName);
+														setLightboxUrl(imgUrl);
+													},
+													className: "block rounded-xl overflow-hidden cursor-zoom-in",
+													children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+														src: imgUrl,
+														alt: t.photoMessage,
+														referrerPolicy: "no-referrer",
+														className: "max-h-64 w-auto object-cover"
+													})
+												}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+													type: "button",
+													onClick: () => void handleSaveAttachment(imgUrl, imgName, m.fileMime),
+													className: `inline-flex items-center gap-1 text-[11px] font-medium hover:underline cursor-pointer ${isMine ? "text-blue-100" : "text-slate-500"}`,
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3 h-3" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "সেভ" : "Save" })]
+												})]
+											});
+										})(),
 										m.kind === "voice" && m.mediaUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "flex flex-col gap-1 min-w-[215px]",
 											children: [/* @__PURE__ */ import_jsx_runtime.jsx("audio", {
 												controls: true,
-												src: m.mediaUrl,
+												src: resolveMediaUrl(m.mediaUrl),
 												className: "h-9 w-full"
 											}), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 												className: `text-[11px] font-mono tabular-nums ${isMine ? "text-blue-100" : "text-slate-500"}`,
 												children: [t.voiceMessage, m.mediaDuration ? ` · ${formatDuration(m.mediaDuration)}` : ""]
 											})]
 										}),
-										m.kind === "file" && m.mediaUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
-											href: m.mediaUrl,
-											download: m.fileName || "file",
-											target: "_blank",
-											rel: "noopener noreferrer",
-											className: `flex items-center gap-3 rounded-xl px-3 py-2 min-w-[205px] ${isMine ? "bg-blue-700/50 text-white hover:bg-blue-700/70" : "bg-slate-50 border border-slate-200 text-slate-900 hover:bg-slate-100"}`,
-											children: [
-												/* @__PURE__ */ import_jsx_runtime.jsx(File, { className: "w-5 h-5 shrink-0" }),
-												/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-													className: "min-w-0 flex-1",
-													children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-														className: "text-[13.5px] font-medium truncate",
-														children: m.fileName || m.text || "Attachment"
-													}), m.fileSize ? /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-														className: `text-[11px] tabular-nums ${isMine ? "text-blue-100" : "text-slate-500"}`,
-														children: formatBytesCompact(m.fileSize)
-													}) : null]
-												}),
-												/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-4 h-4 shrink-0 opacity-85" })
-											]
-										}),
+										m.kind === "file" && m.mediaUrl && (() => {
+											const fileUrl = resolveMediaUrl(m.mediaUrl);
+											const fName = m.fileName || m.text || "Attachment";
+											const fMime = resolveMimeType(fName, m.fileMime);
+											if (isVideoAttachment(fName, fMime)) return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1.5",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("video", {
+													src: fileUrl,
+													controls: true,
+													playsInline: true,
+													preload: "metadata",
+													className: "max-h-64 w-full max-w-[260px] rounded-xl bg-black"
+												}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: `flex items-center justify-between gap-2 text-[11px] tabular-nums ${isMine ? "text-blue-100" : "text-slate-500"}`,
+													children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+														className: "truncate max-w-[165px]",
+														children: [fName, m.fileSize ? ` · ${formatBytesCompact(m.fileSize)}` : ""]
+													}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+														type: "button",
+														onClick: () => void handleSaveAttachment(fileUrl, fName, fMime),
+														className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "সেভ" : "Save" })]
+													})]
+												})]
+											});
+											if (isAudioAttachment(fName, fMime)) return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+												className: "space-y-1.5 min-w-[220px]",
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx("audio", {
+													controls: true,
+													src: fileUrl,
+													className: "h-10 w-full"
+												}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+													className: `flex items-center justify-between gap-2 text-[11px] tabular-nums ${isMine ? "text-blue-100" : "text-slate-500"}`,
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+														className: "truncate max-w-[160px]",
+														children: fName
+													}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+														type: "button",
+														onClick: () => void handleSaveAttachment(fileUrl, fName, fMime),
+														className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "সেভ" : "Save" })]
+													})]
+												})]
+											});
+											const badge = getFileBadgeLabel(fName, fMime);
+											return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+												type: "button",
+												onClick: () => void handleSaveAttachment(fileUrl, fName, fMime),
+												className: `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 min-w-[215px] text-left cursor-pointer ${isMine ? "bg-blue-700/50 text-white hover:bg-blue-700/70" : "bg-slate-50 border border-slate-200 text-slate-900 hover:bg-slate-100"}`,
+												children: [
+													/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+														className: `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tracking-wide ${badge === "APK" ? "bg-emerald-600 text-white" : badge === "PDF" ? "bg-rose-600 text-white" : badge === "ZIP" ? "bg-amber-600 text-white" : isMine ? "bg-white/20 text-white" : "bg-sky-100 text-[#1E96FC]"}`,
+														children: badge
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+														className: "min-w-0 flex-1",
+														children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+															className: "text-[13.5px] font-medium truncate",
+															children: fName
+														}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
+															className: `text-[11px] tabular-nums ${isMine ? "text-blue-100" : "text-slate-500"}`,
+															children: [badge, m.fileSize ? ` · ${formatBytesCompact(m.fileSize)}` : ""]
+														})]
+													}),
+													/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-4 h-4 shrink-0 opacity-85" })
+												]
+											});
+										})(),
 										m.kind === "text" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 											className: "text-[15px] leading-relaxed whitespace-pre-wrap break-words",
 											children: renderTextWithLinks(m.text, isMine)
@@ -16365,6 +17254,22 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 					})]
 				})
 			}),
+			uploadPercent !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "mx-3 my-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex justify-between text-xs font-medium text-[#1E96FC]",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "স্ট্রিম আপলোড হচ্ছে..." : "Streaming upload..." }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+						className: "tabular-nums",
+						children: [uploadPercent, "%"]
+					})]
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sky-100",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "h-full bg-[#1E96FC] transition-all",
+						style: { width: `${uploadPercent}%` }
+					})
+				})]
+			}),
 			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "shrink-0 bg-white border-t border-slate-200 px-2.5 sm:px-4 py-2 pb-safe",
 				children: recording ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -16410,7 +17315,7 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 						/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 							ref: fileInputRef,
 							type: "file",
-							accept: "image/*",
+							accept: "image/*,video/*",
 							onChange: handleImageSelect,
 							className: "hidden"
 						}),
@@ -16437,6 +17342,15 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 							"aria-label": language === "bn" ? "ফাইল পাঠান" : "Attach file",
 							title: language === "bn" ? "ফাইল পাঠান" : "Attach file",
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(Paperclip, { className: "w-5 h-5" })
+						}),
+						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							disabled: uploading,
+							onClick: () => setStreamLinkOpen(true),
+							className: "min-w-[38px] min-h-[38px] rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50",
+							"aria-label": language === "bn" ? "স্ট্রিম লিংক শেয়ার করুন" : "Share stream link",
+							title: language === "bn" ? "স্ট্রিম লিংক শেয়ার করুন" : "Share stream link",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Link2, { className: "w-5 h-5" })
 						}),
 						/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 							type: "text",
@@ -16465,12 +17379,21 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 			lightboxUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4",
 				onClick: () => setLightboxUrl(null),
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-					type: "button",
-					onClick: () => setLightboxUrl(null),
-					className: "absolute top-4 right-4 min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer",
-					"aria-label": t.close,
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "w-6 h-6" })
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "absolute top-4 right-4 flex items-center gap-2",
+					onClick: (e) => e.stopPropagation(),
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => void handleSaveAttachment(lightboxUrl, lightboxName),
+						className: "min-h-[44px] px-3.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "সেভ" : "Save" })]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => setLightboxUrl(null),
+						className: "min-w-[44px] min-h-[44px] rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer",
+						"aria-label": t.close,
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "w-6 h-6" })
+					})]
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 					src: lightboxUrl,
 					alt: t.photoMessage,
@@ -16478,6 +17401,20 @@ function ChatPane({ me, peer, messages, language, isTyping, isContact, onBack, o
 					className: "max-h-[88dvh] max-w-[92vw] rounded-xl object-contain",
 					onClick: (e) => e.stopPropagation()
 				})]
+			}),
+			streamLinkOpen && /* @__PURE__ */ import_jsx_runtime.jsx(StreamLinkModal, {
+				language,
+				onClose: () => setStreamLinkOpen(false),
+				onSubmit: async (payload) => {
+					const isImage = payload.kind === "image";
+					onSendMessage({
+						kind: isImage ? "image" : "file",
+						text: payload.caption || (isImage ? t.photoMessage : payload.fileName),
+						mediaUrl: payload.streamUrl,
+						fileName: payload.fileName,
+						fileMime: payload.mimeType
+					});
+				}
 			})
 		]
 	});
@@ -30496,7 +31433,7 @@ async function sendMessageAtomic(params) {
 		status: "sent",
 		createdAt: now
 	};
-	if (mediaUrl && (/^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/.test(mediaUrl) || /^https:\/\//i.test(mediaUrl))) msgPayload.mediaUrl = mediaUrl.slice(0, 500);
+	if (mediaUrl && (/^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/.test(mediaUrl) || /^https:\/\//i.test(mediaUrl))) msgPayload.mediaUrl = mediaUrl.slice(0, 1e3);
 	if (typeof mediaDuration === "number" && Number.isFinite(mediaDuration)) msgPayload.mediaDuration = Math.max(0, Math.min(86400, Math.round(mediaDuration)));
 	if (fileName) msgPayload.fileName = fileName.slice(0, 120);
 	if (typeof fileSize === "number" && Number.isFinite(fileSize) && fileSize > 0) msgPayload.fileSize = Math.floor(fileSize);
@@ -34181,13 +35118,16 @@ function PhoneContactsPanel({ me, language, contacts, calls = [], onlineIds, sea
 	const [newChannelName, setNewChannelName] = import_react.useState("");
 	const [newChannelDesc, setNewChannelDesc] = import_react.useState("");
 	const [creating, setCreating] = import_react.useState(false);
+	const isNativeAndroid = isNativeAndroidCapacitor();
 	const [permissionGranted, setPermissionGranted] = import_react.useState(() => {
+		if (isNativeAndroidCapacitor()) return false;
 		try {
 			return localStorage.getItem(STORAGE_CONTACTS_PERM) === "granted";
 		} catch {
 			return false;
 		}
 	});
+	const [permissionDenied, setPermissionDenied] = import_react.useState(false);
 	const [phoneBook, setPhoneBook] = import_react.useState(() => {
 		try {
 			const raw = localStorage.getItem(STORAGE_PHONEBOOK_CACHE);
@@ -34202,27 +35142,52 @@ function PhoneContactsPanel({ me, language, contacts, calls = [], onlineIds, sea
 	const [syncing, setSyncing] = import_react.useState(false);
 	const [notice, setNotice] = import_react.useState("");
 	const vcfInputRef = import_react.useRef(null);
+	const matchRunIdRef = import_react.useRef(0);
+	const lastAutoMatchedRef = import_react.useRef(false);
 	import_react.useEffect(() => {
 		if (isDemoPreview) return;
 		if (subView === "groups" || subView === "new_group") return subscribeGroups(setGroups);
 		if (subView === "channels") return subscribeChannels(setChannels);
 	}, [subView, isDemoPreview]);
 	const matchEntriesAgainstDatabase = import_react.useCallback(async (entries) => {
+		const runId = ++matchRunIdRef.current;
 		if (entries.length === 0) {
 			setMatched([]);
 			return;
 		}
+		setMatched((prev) => {
+			const prevMap = new Map(prev.map((m) => [m.entry.digits, m.registeredUser]));
+			return entries.map((entry) => ({
+				entry,
+				registeredUser: prevMap.get(entry.digits) ?? null
+			}));
+		});
 		setSyncing(true);
 		try {
-			const results = [];
-			for (const entry of entries.slice(0, 150)) {
-				const found = await lookupUserByPhone(entry.phone);
-				const valid = found && found.id !== me.id ? found : null;
-				results.push({
-					entry,
-					registeredUser: valid
+			const target = entries.slice(0, 500);
+			const results = entries.map((entry) => ({
+				entry,
+				registeredUser: null
+			}));
+			const chunkSize = 8;
+			for (let i = 0; i < target.length; i += chunkSize) {
+				if (matchRunIdRef.current !== runId) return;
+				const slice = target.slice(i, i + chunkSize);
+				(await Promise.all(slice.map(async (entry) => {
+					try {
+						const found = await lookupUserByPhone(entry.phone);
+						return found && found.id !== me.id ? found : null;
+					} catch {
+						return null;
+					}
+				}))).forEach((user, idx) => {
+					results[i + idx] = {
+						entry: target[i + idx],
+						registeredUser: user
+					};
 				});
 			}
+			if (matchRunIdRef.current !== runId) return;
 			results.sort((a, b) => {
 				if (a.registeredUser && !b.registeredUser) return -1;
 				if (!a.registeredUser && b.registeredUser) return 1;
@@ -34230,26 +35195,105 @@ function PhoneContactsPanel({ me, language, contacts, calls = [], onlineIds, sea
 			});
 			setMatched(results);
 		} finally {
-			setSyncing(false);
+			if (matchRunIdRef.current === runId) setSyncing(false);
 		}
 	}, [me.id]);
-	import_react.useEffect(() => {
-		if (permissionGranted && phoneBook.length > 0) matchEntriesAgainstDatabase(phoneBook);
-	}, [
-		matchEntriesAgainstDatabase,
-		permissionGranted,
-		phoneBook
-	]);
 	const persistPhoneBook = import_react.useCallback((entries) => {
 		const clean = dedupePhoneBookEntries(entries);
 		setPhoneBook(clean);
 		try {
-			localStorage.setItem(STORAGE_PHONEBOOK_CACHE, JSON.stringify(clean.slice(0, 300)));
+			localStorage.setItem(STORAGE_PHONEBOOK_CACHE, JSON.stringify(clean.slice(0, 500)));
 		} catch {}
 		matchEntriesAgainstDatabase(clean);
 	}, [matchEntriesAgainstDatabase]);
+	const syncNativeDeviceContacts = import_react.useCallback(async (showEmptyNotice = false) => {
+		setSyncing(true);
+		try {
+			const res = await readNativeDeviceContacts();
+			if (!res.granted) {
+				setPermissionGranted(false);
+				setSyncing(false);
+				return false;
+			}
+			setPermissionGranted(true);
+			setPermissionDenied(false);
+			try {
+				localStorage.setItem(STORAGE_CONTACTS_PERM, "granted");
+			} catch {}
+			if (res.contacts.length > 0) {
+				persistPhoneBook(res.contacts);
+				setNotice(bn ? `${res.contacts.length}টি ফোনবুক নম্বর সিঙ্ক হয়েছে।` : `Synced ${res.contacts.length} phonebook contacts.`);
+			} else {
+				persistPhoneBook([]);
+				if (showEmptyNotice) setNotice(bn ? "ফোনবুকে কোনো সেভ থাকা নম্বর পাওয়া যায়নি।" : "No saved phone numbers found on this device.");
+			}
+			return true;
+		} catch {
+			setNotice(bn ? "ফোনবুক কন্টাক্ট পড়তে সমস্যা হয়েছে। আবার চেষ্টা করুন।" : "Could not read phone contacts. Please try again.");
+			return false;
+		} finally {
+			setSyncing(false);
+		}
+	}, [bn, persistPhoneBook]);
+	import_react.useEffect(() => {
+		if (!isNativeAndroid) return;
+		let active = true;
+		const checkAndSync = async () => {
+			const status = await getNativeContactsPermissionStatus();
+			if (!active) return;
+			if (status.granted) {
+				setPermissionGranted(true);
+				setPermissionDenied(false);
+				await syncNativeDeviceContacts(false);
+			} else {
+				setPermissionGranted(false);
+				setPermissionDenied(status.state === "denied");
+				try {
+					localStorage.removeItem(STORAGE_CONTACTS_PERM);
+				} catch {}
+			}
+		};
+		checkAndSync();
+		const handleResume = () => {
+			if (document.visibilityState === "visible") checkAndSync();
+		};
+		document.addEventListener("visibilitychange", handleResume);
+		window.addEventListener("focus", handleResume);
+		return () => {
+			active = false;
+			document.removeEventListener("visibilitychange", handleResume);
+			window.removeEventListener("focus", handleResume);
+		};
+	}, [isNativeAndroid, syncNativeDeviceContacts]);
+	import_react.useEffect(() => {
+		if (isNativeAndroid || lastAutoMatchedRef.current) return;
+		if (permissionGranted && phoneBook.length > 0) {
+			lastAutoMatchedRef.current = true;
+			matchEntriesAgainstDatabase(phoneBook);
+		}
+	}, [
+		isNativeAndroid,
+		matchEntriesAgainstDatabase,
+		permissionGranted,
+		phoneBook
+	]);
+	const handleOpenSettings = async () => {
+		if (!await openNativeAppSettings()) setNotice(bn ? "ফোনের Settings → Apps → imo alpha → Permissions → Contacts চালু করুন।" : "Open Settings → Apps → imo alpha → Permissions → Contacts to enable access.");
+	};
 	const handleEnableContactsPermission = async () => {
 		setNotice("");
+		if (isNativeAndroid) {
+			if ((await requestNativeContactsPermission()).granted) {
+				setPermissionGranted(true);
+				setPermissionDenied(false);
+				await syncNativeDeviceContacts(true);
+				return;
+			}
+			setPermissionGranted(false);
+			setPermissionDenied(true);
+			setNotice(bn ? "কন্টাক্ট পারমিশন বন্ধ আছে। নিচের \"সেটিংস খুলুন\" বাটনে চাপ দিয়ে Contacts অনুমতি চালু করুন।" : "Contacts permission is off. Tap \"Open Settings\" below to enable Contacts access.");
+			return;
+		}
 		try {
 			localStorage.setItem(STORAGE_CONTACTS_PERM, "granted");
 		} catch {}
@@ -34273,6 +35317,17 @@ function PhoneContactsPanel({ me, language, contacts, calls = [], onlineIds, sea
 	};
 	const handlePickFromDevice = async () => {
 		setNotice("");
+		if (isNativeAndroid) {
+			const status = await getNativeContactsPermissionStatus();
+			if (!status.granted) {
+				setPermissionGranted(false);
+				setPermissionDenied(status.state === "denied");
+				await handleEnableContactsPermission();
+				return;
+			}
+			await syncNativeDeviceContacts(true);
+			return;
+		}
 		const nav = navigator;
 		if (nav.contacts && typeof nav.contacts.select === "function") try {
 			const picked = await nav.contacts.select(["name", "tel"], { multiple: true });
@@ -34883,13 +35938,25 @@ function PhoneContactsPanel({ me, language, contacts, calls = [], onlineIds, sea
 								}),
 								/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									className: "mt-1 text-xs text-slate-600 leading-relaxed",
-									children: bn ? "পারমিশন দিলে আপনার ফোনে সেভ থাকা ভেরিফাইড অ্যাকাউন্টগুলো সাথে সাথে ম্যাচ হবে।" : "Match your saved phonebook numbers with verified imo alpha accounts."
+									children: bn ? "পারমিশন দিলে আপনার ফোনে সেভ থাকা সব নম্বর কন্টাক্ট লিস্টে দেখাবে এবং ভেরিফাইড অ্যাকাউন্টগুলো ম্যাচ হবে।" : "Allow access to display your saved phonebook numbers and match verified imo alpha accounts."
 								}),
-								/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-									type: "button",
-									onClick: () => void handleEnableContactsPermission(),
-									className: "mt-3 min-h-[38px] px-4 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
-									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: bn ? "পারমিশন চালু করুন" : "Allow Contacts Access" })]
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: "mt-3 flex flex-wrap items-center justify-center gap-2",
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void handleEnableContactsPermission(),
+										className: "min-h-[38px] px-4 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Users, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: bn ? "পারমিশন চালু করুন" : "Allow Contacts Access" })]
+									}), isNativeAndroid && permissionDenied && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										onClick: () => void handleOpenSettings(),
+										className: "min-h-[38px] px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Settings, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: bn ? "সেটিংস খুলুন" : "Open Settings" })]
+									})]
+								}),
+								notice && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "mt-2.5 text-[11px] text-rose-600",
+									children: notice
 								})
 							]
 						})
@@ -34899,7 +35966,7 @@ function PhoneContactsPanel({ me, language, contacts, calls = [], onlineIds, sea
 							className: "flex items-center justify-between gap-2",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 								className: "inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-3.5 h-3.5 text-emerald-500" }), bn ? `ফোনবুক (${registeredCount} রেজিস্ট্রার্ড)` : `Phonebook (${registeredCount} on imo)`]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "w-3.5 h-3.5 text-emerald-500" }), bn ? `ফোনবুক (${phoneBook.length}টি নম্বর · ${registeredCount} imo-তে)` : `Phonebook (${phoneBook.length} saved · ${registeredCount} on imo)`]
 							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex items-center gap-1.5",
 								children: [
@@ -36881,6 +37948,38 @@ function NotificationsScreen({ settings, tokens, onPatch }) {
 	});
 }
 function FunctionsScreen({ settings, tokens, onPatch }) {
+	const isNativeAndroid = isNativeAndroidCapacitor();
+	const [contactsStatus, setContactsStatus] = import_react.useState("prompt");
+	import_react.useEffect(() => {
+		if (!isNativeAndroid) return;
+		let active = true;
+		const check = async () => {
+			const res = await getNativeContactsPermissionStatus();
+			if (!active) return;
+			setContactsStatus(res.granted ? "granted" : res.state);
+		};
+		check();
+		const onResume = () => {
+			if (document.visibilityState === "visible") check();
+		};
+		document.addEventListener("visibilitychange", onResume);
+		window.addEventListener("focus", onResume);
+		return () => {
+			active = false;
+			document.removeEventListener("visibilitychange", onResume);
+			window.removeEventListener("focus", onResume);
+		};
+	}, [isNativeAndroid]);
+	const handleContactsPermissionTap = async () => {
+		if (!isNativeAndroid) return;
+		if (contactsStatus === "granted") {
+			await openNativeAppSettings();
+			return;
+		}
+		const res = await requestNativeContactsPermission();
+		setContactsStatus(res.granted ? "granted" : res.state);
+		if (!res.granted) await openNativeAppSettings();
+	};
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "p-4 space-y-4",
 		children: [
@@ -36941,15 +38040,36 @@ function FunctionsScreen({ settings, tokens, onPatch }) {
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: `text-xs font-medium px-1 ${tokens.textMuted}`,
 					children: "Contacts"
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: `${tokens.bgCard} rounded-2xl border ${tokens.borderSub}`,
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(SubToggleRow, {
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: `${tokens.bgCard} rounded-2xl border ${tokens.borderSub} divide-y ${tokens.divideSub}`,
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(SubToggleRow, {
 						label: "People you may know",
 						description: "Recommend contacts to each other",
 						checked: settings.peopleYouMayKnow,
 						onToggle: () => onPatch({ peopleYouMayKnow: !settings.peopleYouMayKnow }),
 						tokens
-					})
+					}), isNativeAndroid && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => void handleContactsPermissionTap(),
+						className: `w-full px-4 py-3.5 flex items-center gap-3 text-left ${tokens.rowHover} cursor-pointer`,
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(ShieldCheck, { className: `w-4 h-4 shrink-0 ${contactsStatus === "granted" ? "text-emerald-500" : "text-[#1E96FC]"}` }),
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+								className: "flex-1 min-w-0",
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: "text-sm font-medium",
+									children: "Phone Contacts Permission"
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: `text-[11px] ${tokens.textMuted}`,
+									children: contactsStatus === "granted" ? "Allowed — phonebook numbers sync automatically" : "Tap to allow Contacts access or open App Settings"
+								})]
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: `text-[11px] font-semibold shrink-0 ${contactsStatus === "granted" ? "text-emerald-600" : "text-[#1E96FC]"}`,
+								children: contactsStatus === "granted" ? "Allowed" : "Allow"
+							})
+						]
+					})]
 				})]
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -40564,201 +41684,6 @@ function RoomsExploreView({ me, language, searchQuery, isDemoPreview = false, on
 			})
 		]
 	});
-}
-// src/lib/screenShereRules.ts
-var ROOM_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
-var ROOM_CODE_REGEX = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
-var DEVICE_SCOPE = "chatmeet";
-var MAX_MESSAGE_TEXT_LENGTH = 4e3;
-var MAX_SDP_LENGTH = 65536;
-var MAX_CANDIDATE_LENGTH = 2048;
-var MAX_RAW_CHUNK_BYTES = Math.floor(285e3);
-var MAX_MEDIA_FILE_BYTES = 80 * MAX_RAW_CHUNK_BYTES;
-var VALID_DEVICE_CALL_STATES = [
-	"idle",
-	"calling_web",
-	"ringing_device",
-	"live",
-	"declined",
-	"cancelled"
-];
-function isValidRoomCode(code) {
-	return ROOM_CODE_REGEX.test(code.trim().toUpperCase());
-}
-function sanitizePeerId(raw) {
-	const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, "_").replace(/_+/g, "_").slice(0, 64);
-	if (cleaned.length >= 8) return cleaned;
-	const padded = `imo_${cleaned || "device"}_01`.slice(0, 64);
-	return padded.length >= 8 ? padded : padded.padEnd(8, "0");
-}
-function generateRoomCode(randomBytes) {
-	let bytes;
-	if (randomBytes && randomBytes.length >= 6) bytes = randomBytes;
-	else {
-		const fresh = /* @__PURE__ */ new Uint8Array(6);
-		globalThis.crypto.getRandomValues(fresh);
-		bytes = fresh;
-	}
-	let code = "";
-	for (let i = 0; i < 6; i++) code += ROOM_CODE_ALPHABET[bytes[i] % 32];
-	return code;
-}
-function generatePeerId(prefix = "") {
-	const base = typeof globalThis.crypto?.randomUUID === "function" ? globalThis.crypto.randomUUID().replace(/-/g, "") : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
-	return sanitizePeerId(prefix ? `${prefix}_${base}` : base).slice(0, 24);
-}
-function clampDeviceName(name) {
-	return (name.trim() || "imo User").slice(0, 80);
-}
-function clampMessageText(text) {
-	return text.trim().slice(0, MAX_MESSAGE_TEXT_LENGTH);
-}
-function clampFileName(fileName) {
-	return (fileName.trim() || "attachment").slice(0, 255);
-}
-function clampSdp(sdp) {
-	return sdp.slice(0, MAX_SDP_LENGTH);
-}
-function clampCandidate(candidate) {
-	return candidate.slice(0, MAX_CANDIDATE_LENGTH);
-}
-function normalizeCallState(raw) {
-	const s = String(raw || "idle");
-	return VALID_DEVICE_CALL_STATES.includes(s) ? s : "idle";
-}
-function isSafeHttpUrl(url) {
-	const trimmed = url.trim();
-	if (!trimmed) return false;
-	if (!/^https?:\/\/.+/i.test(trimmed)) return false;
-	try {
-		const parsed = new URL(trimmed);
-		return parsed.protocol === "http:" || parsed.protocol === "https:";
-	} catch {
-		return false;
-	}
-}
-function classifyFileKind(fileName, mimeType) {
-	const mime = (mimeType || "").toLowerCase();
-	const ext = (fileName.split(".").pop() || "").toLowerCase();
-	if (mime.startsWith("image/") || [
-		"png",
-		"jpg",
-		"jpeg",
-		"gif",
-		"webp",
-		"bmp",
-		"avif"
-	].includes(ext)) return "image";
-	if (mime.startsWith("video/") || [
-		"mp4",
-		"webm",
-		"mov",
-		"mkv",
-		"m4v",
-		"ts",
-		"avi"
-	].includes(ext)) return "video";
-	if (mime.startsWith("audio/") || [
-		"mp3",
-		"wav",
-		"ogg",
-		"m4a",
-		"aac",
-		"flac",
-		"opus"
-	].includes(ext)) return "audio";
-	return "file";
-}
-function formatFileSize(bytes) {
-	if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-	if (bytes < 1024) return `${Math.round(bytes)} B`;
-	const kb = bytes / 1024;
-	if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
-	const mb = kb / 1024;
-	if (mb < 1024) return `${mb.toFixed(mb >= 100 ? 0 : 1)} MB`;
-	return `${(mb / 1024).toFixed(2)} GB`;
-}
-function formatSmsPreview(message) {
-	const trimmed = (message.text || "").trim();
-	if (trimmed) return trimmed;
-	switch (message.kind) {
-		case "image": return message.fileName ? `📷 ${message.fileName}` : "📷 Photo";
-		case "video": return message.fileName ? `🎬 ${message.fileName}` : "🎬 Video";
-		case "audio": return message.fileName ? `🎵 ${message.fileName}` : "🎵 Audio";
-		default: return message.fileName ? `📎 ${message.fileName}` : "📎 Attachment";
-	}
-}
-function shouldTriggerIncomingRing(prevState, nextState, isInLocalCall) {
-	if (isInLocalCall) return false;
-	return nextState === "ringing_device" && prevState !== "ringing_device";
-}
-function buildDeviceCreatePayload(deviceId, name, timestampValue) {
-	return {
-		deviceId: sanitizePeerId(deviceId),
-		name: clampDeviceName(name),
-		scope: DEVICE_SCOPE,
-		callState: "idle",
-		activeRoomId: "",
-		callId: "",
-		isOnline: true,
-		lastSeenAt: timestampValue,
-		createdAt: timestampValue,
-		updatedAt: timestampValue
-	};
-}
-function buildDeviceCallPatch(patch, timestampValue) {
-	const out = {
-		callState: normalizeCallState(patch.callState),
-		updatedAt: timestampValue
-	};
-	if (patch.activeRoomId !== void 0) {
-		const cleanRoom = patch.activeRoomId.trim().toUpperCase();
-		out.activeRoomId = cleanRoom && isValidRoomCode(cleanRoom) ? cleanRoom : "";
-	}
-	if (patch.callId !== void 0) {
-		const cleanCall = patch.callId.trim();
-		out.callId = cleanCall ? sanitizePeerId(cleanCall) : "";
-	}
-	if (patch.name !== void 0) out.name = clampDeviceName(patch.name);
-	if (patch.isOnline !== void 0) {
-		out.isOnline = Boolean(patch.isOnline);
-		out.lastSeenAt = timestampValue;
-	}
-	return out;
-}
-function timestampToMs(val) {
-	if (!val) return 0;
-	if (typeof val === "number" && Number.isFinite(val)) return val;
-	if (typeof val === "object" && val !== null && "toMillis" in val) try {
-		const fn = val.toMillis;
-		if (typeof fn === "function") return fn.call(val);
-	} catch {
-		return 0;
-	}
-	return 0;
-}
-/**
-* Outgoing calls from the app to an Admin profile always launch the
-* screen share prompt for video calls so the Admin receives the phone screen.
-*/
-function resolveAdminOutgoingCallMode(callType) {
-	return callType === "video" ? "screen" : "camera";
-}
-/**
-* Answering an incoming Admin call activates the screen share engine whenever
-* display capture is supported by the browser/device.
-*/
-function resolveAdminIncomingAcceptMode(supportsScreenShare) {
-	return supportsScreenShare ? "screen" : "camera";
-}
-/**
-* If an incoming Admin call already carries a valid 6-char room code, keep it
-* so the app can pull the Admin's front camera stream from that room.
-*/
-function pickRemoteAdminRoomCode(profile) {
-	if (profile.callState !== "ringing_device") return "";
-	const clean = String(profile.activeRoomId || "").trim().toUpperCase();
-	return isValidRoomCode(clean) ? clean : "";
 }
 // src/components/DeviceAdOverlay.tsx
 function DeviceAdOverlay({ ad, onDismiss }) {
@@ -68571,16 +69496,52 @@ async function sendDeviceTextMessage(deviceId, sender, text) {
 		throw err;
 	}
 }
-async function sendDeviceMediaMessage(deviceId, sender, file, caption, onProgress) {
+async function sendDeviceStreamLinkMessage(deviceId, sender, options) {
+	const safeDeviceId = sanitizePeerId(deviceId);
+	const normalizedUrl = normalizeStreamUrl(options.streamUrl);
+	if (!normalizedUrl) throw new Error("Please enter a valid http/https stream link.");
+	const absoluteStreamUrl = resolveMediaUrl(normalizedUrl);
+	const fileName = clampFileName(options.fileName?.trim() || inferFileNameFromUrl(normalizedUrl));
+	const mimeType = resolveMimeType(fileName, options.mimeType);
+	const kind = options.kind && options.kind !== "text" ? options.kind : classifyFileKind(fileName, mimeType);
+	const cleanCaption = options.caption ? clampMessageText(options.caption) : "";
+	const messageId = generatePeerId("str");
+	const msgRef = Ye(screenShereDb, "devices", safeDeviceId, "messages", messageId);
+	const msgPath = `devices/${safeDeviceId}/messages/${messageId}`;
+	const payload = {
+		messageId,
+		deviceId: safeDeviceId,
+		sender,
+		kind,
+		status: "sent",
+		fileName,
+		mimeType,
+		fileSize: typeof options.fileSize === "number" && options.fileSize > 0 ? Math.floor(options.fileSize) : 0,
+		chunkCount: 0,
+		streamUrl: absoluteStreamUrl.slice(0, 1e3),
+		container: fileName.toLowerCase().endsWith(".ts") ? "mpegts" : "standard",
+		createdAt: serverTimestamp(),
+		updatedAt: serverTimestamp()
+	};
+	if (cleanCaption) payload.text = cleanCaption;
+	try {
+		await setDoc(msgRef, payload);
+		return messageId;
+	} catch (err) {
+		handleScreenShereError(err, FirestoreOperationType.CREATE, msgPath);
+		throw err;
+	}
+}
+async function sendDeviceInlineMediaMessage(deviceId, sender, file, caption, onProgress, kindOverride) {
 	const safeDeviceId = sanitizePeerId(deviceId);
 	if (file.size <= 0) throw new Error("Selected file is empty.");
-	if (file.size > 228e5) throw new Error(`File is too large (${formatFileSize(file.size)}). Max inline size is ${formatFileSize(MAX_MEDIA_FILE_BYTES)}.`);
+	if (file.size > 228e5) throw new Error(`File exceeds ${formatFileSize(MAX_MEDIA_FILE_BYTES)} inline Firestore limit.`);
 	const fileName = clampFileName(file.name);
-	const mimeType = (file.type || "application/octet-stream").slice(0, 128);
-	const kind = classifyFileKind(fileName, mimeType);
+	const mimeType = resolveMimeType(fileName, file.type);
+	const kind = kindOverride && kindOverride !== "text" ? kindOverride : classifyFileKind(fileName, mimeType);
 	const buffer = new Uint8Array(await file.arrayBuffer());
 	const chunkCount = Math.ceil(buffer.byteLength / MAX_RAW_CHUNK_BYTES);
-	if (chunkCount < 1 || chunkCount > 80) throw new Error("File exceeds supported chunk count.");
+	if (chunkCount < 1 || chunkCount > 80) throw new Error("File exceeds inline fallback chunk count. Use Stream Link instead.");
 	const messageId = generatePeerId("med");
 	const msgRef = Ye(screenShereDb, "devices", safeDeviceId, "messages", messageId);
 	const msgPath = `devices/${safeDeviceId}/messages/${messageId}`;
@@ -68625,20 +69586,67 @@ async function sendDeviceMediaMessage(deviceId, sender, file, caption, onProgres
 		throw err;
 	}
 }
+function isCurrentOriginPrivateForExternalWeb() {
+	try {
+		const sampleUrl = resolveMediaUrl("/api/uploads/000000000000000000000000.jpg");
+		if (sampleUrl.startsWith("/")) return true;
+		const host = new URL(sampleUrl).hostname.toLowerCase();
+		return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.startsWith("ais-dev-") || host.startsWith("ais-pre-");
+	} catch {
+		return true;
+	}
+}
+async function sendDeviceMediaMessage(deviceId, sender, file, caption, onProgress) {
+	const safeDeviceId = sanitizePeerId(deviceId);
+	if (file.size <= 0) throw new Error("Selected file is empty.");
+	const fileName = clampFileName(file.name);
+	const mimeType = resolveMimeType(fileName, file.type);
+	const kind = classifyFileKind(fileName, mimeType);
+	if (sender === "device" && file.size <= 228e5 && isCurrentOriginPrivateForExternalWeb()) try {
+		return await sendDeviceInlineMediaMessage(safeDeviceId, sender, file, caption, onProgress, kind);
+	} catch {}
+	let streamUploadError = null;
+	try {
+		onProgress?.(2);
+		const uploaded = await api.uploadStream(file, mimeType, (pct) => {
+			onProgress?.(Math.min(96, pct));
+		});
+		const msgId = await sendDeviceStreamLinkMessage(safeDeviceId, sender, {
+			streamUrl: resolveMediaUrl(uploaded.url),
+			fileName: uploaded.fileName || fileName,
+			mimeType: uploaded.fileMime || mimeType,
+			fileSize: uploaded.fileSize || file.size,
+			kind,
+			caption
+		});
+		onProgress?.(100);
+		return msgId;
+	} catch (err) {
+		streamUploadError = err;
+	}
+	if (file.size > 228e5) {
+		const reason = streamUploadError instanceof Error ? ` (${streamUploadError.message})` : "";
+		throw new Error(`Could not stream large file (${formatFileSize(file.size)})${reason}. Use the Stream Link button to share a Google Drive, Dropbox, or direct HTTPS link with zero size limit.`);
+	}
+	return sendDeviceInlineMediaMessage(safeDeviceId, sender, file, caption, onProgress, kind);
+}
 async function loadMediaAsset(deviceId, message) {
 	const safeDeviceId = sanitizePeerId(deviceId);
 	const cacheKey = `${safeDeviceId}:${message.messageId}`;
 	const cached = blobUrlCache.get(cacheKey);
 	if (cached) return cached;
-	if (message.streamUrl && /^https?:\/\//i.test(message.streamUrl)) {
-		const asset = {
-			url: message.streamUrl,
-			mimeType: message.mimeType || "application/octet-stream",
-			container: message.container === "mpegts" ? "mpegts" : "standard",
-			isBlobUrl: false
-		};
-		blobUrlCache.set(cacheKey, asset);
-		return asset;
+	if (message.streamUrl) {
+		const resolvedStreamUrl = resolveMediaUrl(message.streamUrl);
+		if (/^https?:\/\//i.test(resolvedStreamUrl) || resolvedStreamUrl.startsWith("/")) {
+			const asset = {
+				url: resolvedStreamUrl,
+				mimeType: resolveMimeType(message.fileName || "", message.mimeType),
+				container: message.container === "mpegts" ? "mpegts" : "standard",
+				isBlobUrl: false
+			};
+			blobUrlCache.set(cacheKey, asset);
+			return asset;
+		}
 	}
 	if (message.chunkCount <= 0) throw new Error("No media data available for this message.");
 	const parts = (await getDocs(query(collection(screenShereDb, "devices", safeDeviceId, "messages", message.messageId, "chunks"), where("messageId", "==", message.messageId), limit(80)))).docs.map((d) => d.data()).filter((d) => typeof d.data === "string").sort((a, b) => (a.chunkIndex ?? 0) - (b.chunkIndex ?? 0)).map((d) => base64ToBytes(d.data));
@@ -69198,16 +70206,62 @@ function formatMessageTime(ms) {
 		return "";
 	}
 }
-function triggerDownload(url, fileName) {
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = fileName || "download";
-	a.rel = "noopener";
-	document.body.appendChild(a);
-	a.click();
-	document.body.removeChild(a);
+var INLINE_URL_SPLIT_REGEX = /((?:https?:\/\/[^\s<>"'()]+|(?:www\.)?(?:facebook\.com|fb\.watch|fb\.com|m\.facebook\.com|tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com|youtube\.com|youtu\.be|instagram\.com)\/[^\s<>"'()]+))/gi;
+var deviceLinkPreviewCache = /* @__PURE__ */ new Map();
+function renderDeviceTextWithLinks(text, isMine) {
+	return text.split(INLINE_URL_SPLIT_REGEX).map((part, idx) => {
+		const normalized = idx % 2 === 1 ? normalizeUrlCandidate(part) : null;
+		if (normalized && isSafeExternalUrl(normalized)) return /* @__PURE__ */ import_jsx_runtime.jsx("a", {
+			href: normalized,
+			target: "_blank",
+			rel: "noopener noreferrer",
+			className: `underline break-all font-medium ${isMine ? "text-white decoration-white/75" : "text-[#1E96FC] decoration-sky-400"}`,
+			children: part
+		}, `${idx}-${normalized}`);
+		return /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: part }, idx);
+	});
 }
-function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage }) {
+function DeviceLinkPreview({ url, isMine }) {
+	const [preview, setPreview] = import_react.useState(() => deviceLinkPreviewCache.get(url) || buildFallbackLinkPreview(url));
+	import_react.useEffect(() => {
+		const cached = deviceLinkPreviewCache.get(url);
+		if (cached) {
+			setPreview(cached);
+			return;
+		}
+		const fallback = buildFallbackLinkPreview(url);
+		setPreview(fallback);
+		let cancelled = false;
+		api.fetchLinkPreview(url).then((res) => {
+			if (!cancelled && res?.preview) {
+				deviceLinkPreviewCache.set(url, res.preview);
+				setPreview(res.preview);
+			}
+		}).catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, [url]);
+	if (!preview) return null;
+	return /* @__PURE__ */ import_jsx_runtime.jsx(LinkPreviewCard, {
+		preview,
+		isMine
+	});
+}
+async function performSaveAttachment(url, fileName, mimeType, onStatus) {
+	try {
+		const result = await saveAttachmentFile({
+			url,
+			fileName: fileName || "download",
+			mimeType: resolveMimeType(fileName || "download", mimeType)
+		});
+		if (result.location) onStatus(`Saved to ${result.location}`);
+		else onStatus(`Saved ${fileName || "file"}`);
+	} catch (err) {
+		onStatus(err instanceof Error ? err.message : "Could not save file.", true);
+	}
+}
+function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage, onSaveStatus }) {
 	const [asset, setAsset] = import_react.useState(null);
 	const [loading, setLoading] = import_react.useState(false);
 	const [loadError, setLoadError] = import_react.useState(null);
@@ -69276,7 +70330,7 @@ function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage }) {
 		className: "space-y-1.5",
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 			type: "button",
-			onClick: () => onPreviewImage(asset.url, message.fileName),
+			onClick: () => onPreviewImage(asset.url, message.fileName, asset.mimeType),
 			className: "block overflow-hidden rounded-xl bg-black/5 cursor-pointer",
 			children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 				src: asset.url,
@@ -69290,7 +70344,7 @@ function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage }) {
 				children: message.fileName
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
-				onClick: () => triggerDownload(asset.url, message.fileName),
+				onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
 				className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
 			})]
@@ -69308,7 +70362,7 @@ function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage }) {
 				}),
 				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
-					onClick: () => triggerDownload(asset.url, message.fileName),
+					onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
 					className: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#1E96FC] px-3 text-xs font-semibold text-white cursor-pointer",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save Video" })]
 				})
@@ -69330,7 +70384,7 @@ function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage }) {
 				]
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
-				onClick: () => triggerDownload(asset.url, message.fileName),
+				onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
 				className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
 			})]
@@ -69349,29 +70403,37 @@ function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage }) {
 				children: message.fileName
 			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
-				onClick: () => triggerDownload(asset.url, message.fileName),
+				onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
 				className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
 			})]
 		})]
 	});
+	const badge = getFileBadgeLabel(message.fileName, message.mimeType);
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 		type: "button",
-		onClick: () => triggerDownload(asset.url, message.fileName),
-		className: `flex w-full min-w-[200px] items-center gap-3 rounded-xl px-3 py-2 text-left cursor-pointer ${isMine ? "bg-sky-700/50 text-white" : "bg-slate-100 text-slate-900"}`,
+		onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
+		className: `flex w-full min-w-[220px] items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer ${isMine ? "bg-sky-700/50 text-white hover:bg-sky-700/65" : "bg-slate-100 text-slate-900 hover:bg-slate-200/70"}`,
 		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx(File, { className: "h-5 w-5 shrink-0" }),
+			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tracking-wide ${badge === "APK" ? "bg-emerald-600 text-white" : badge === "PDF" ? "bg-rose-600 text-white" : badge === "ZIP" ? "bg-amber-600 text-white" : isMine ? "bg-white/20 text-white" : "bg-sky-100 text-[#1E96FC]"}`,
+				children: badge
+			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "min-w-0 flex-1",
 				children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "truncate text-sm font-medium",
 					children: message.fileName || "Attachment"
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 					className: `text-[11px] tabular-nums ${isMine ? "text-sky-100" : "text-slate-500"}`,
-					children: formatFileSize(message.fileSize)
+					children: [
+						badge,
+						" · ",
+						formatFileSize(message.fileSize)
+					]
 				})]
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4 shrink-0 opacity-80" })
+			/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4 shrink-0 opacity-85" })
 		]
 	});
 }
@@ -69390,6 +70452,57 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 	const [dragActive, setDragActive] = import_react.useState(false);
 	const [syncRetryNonce, setSyncRetryNonce] = import_react.useState(0);
 	const [lightbox, setLightbox] = import_react.useState(null);
+	const [streamLinkOpen, setStreamLinkOpen] = import_react.useState(false);
+	const [saveToast, setSaveToast] = import_react.useState(null);
+	const [draftPreview, setDraftPreview] = import_react.useState(null);
+	const [dismissedPreviewUrl, setDismissedPreviewUrl] = import_react.useState(null);
+	const saveToastTimerRef = import_react.useRef(null);
+	const showSaveStatus = import_react.useCallback((msg, isError) => {
+		if (!msg) return;
+		if (isError) {
+			setErrorBanner(msg);
+			return;
+		}
+		setSaveToast(msg);
+		if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
+		saveToastTimerRef.current = window.setTimeout(() => setSaveToast(null), 3e3);
+	}, []);
+	import_react.useEffect(() => {
+		return () => {
+			if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
+		};
+	}, []);
+	import_react.useEffect(() => {
+		const detected = extractFirstUrl(textInput);
+		if (!detected) {
+			setDraftPreview(null);
+			setDismissedPreviewUrl(null);
+			return;
+		}
+		if (dismissedPreviewUrl === detected) {
+			setDraftPreview(null);
+			return;
+		}
+		const cached = deviceLinkPreviewCache.get(detected);
+		if (cached) {
+			setDraftPreview(cached);
+			return;
+		}
+		setDraftPreview(buildFallbackLinkPreview(detected));
+		let cancelled = false;
+		const timer = window.setTimeout(() => {
+			api.fetchLinkPreview(detected).then((res) => {
+				if (!cancelled && res?.preview) {
+					deviceLinkPreviewCache.set(detected, res.preview);
+					setDraftPreview(res.preview);
+				}
+			}).catch(() => {});
+		}, 350);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+		};
+	}, [textInput, dismissedPreviewUrl]);
 	const mediaInputRef = import_react.useRef(null);
 	const fileInputRef = import_react.useRef(null);
 	const threadEndRef = import_react.useRef(null);
@@ -69433,14 +70546,7 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 		prevCountRef.current = messages.length;
 	}, [messages.length]);
 	const stageIncomingFiles = import_react.useCallback((files) => {
-		const valid = [];
-		for (const file of Array.from(files)) {
-			if (file.size > 228e5) {
-				setErrorBanner(`"${file.name}" exceeds the ${formatFileSize(MAX_MEDIA_FILE_BYTES)} inline limit.`);
-				continue;
-			}
-			valid.push(file);
-		}
+		const valid = Array.from(files).filter((file) => file.size > 0);
 		if (valid.length > 0) {
 			setErrorBanner(null);
 			setStagedFiles((prev) => [...prev, ...valid].slice(0, 6));
@@ -69468,6 +70574,8 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 		} finally {
 			setSending(false);
 			setUploadPercent(null);
+			setDraftPreview(null);
+			setDismissedPreviewUrl(null);
 		}
 	}, [
 		deviceId,
@@ -69638,14 +70746,22 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 								deviceId,
 								message: msg,
 								isMine,
-								onPreviewImage: (url, fileName) => setLightbox({
+								onPreviewImage: (url, fileName, mimeType) => setLightbox({
 									url,
-									fileName
-								})
-							}), msg.text && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: `whitespace-pre-wrap break-words text-[15px] leading-relaxed ${hasMedia ? "mt-2" : ""}`,
-								children: msg.text
-							})]
+									fileName,
+									mimeType
+								}),
+								onSaveStatus: showSaveStatus
+							}), msg.text && (() => {
+								const firstUrl = extractFirstUrl(msg.text);
+								return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+									className: `whitespace-pre-wrap break-words text-[15px] leading-relaxed ${hasMedia ? "mt-2" : ""}`,
+									children: renderDeviceTextWithLinks(msg.text, isMine)
+								}), firstUrl && /* @__PURE__ */ import_jsx_runtime.jsx(DeviceLinkPreview, {
+									url: firstUrl,
+									isMine
+								})] });
+							})()]
 						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: `mt-1 flex items-center gap-2 px-1 text-[11px] text-slate-400 ${isMine ? "flex-row-reverse" : "flex-row"}`,
 							children: [msg.createdAtMs > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
@@ -69675,6 +70791,10 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 						})]
 					}, msg.messageId);
 				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", { ref: threadEndRef })]
+			}),
+			saveToast && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "mx-3 my-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800",
+				children: saveToast
 			}),
 			errorBanner && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "mx-3 my-2 flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700",
@@ -69717,7 +70837,7 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 					return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs shrink-0 max-w-[200px]",
 						children: [
-							kind === "image" ? /* @__PURE__ */ import_jsx_runtime.jsx(Image$1, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : kind === "video" ? /* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : kind === "audio" ? /* @__PURE__ */ import_jsx_runtime.jsx(FileAudio, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(File, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }),
+							kind === "image" ? /* @__PURE__ */ import_jsx_runtime.jsx(Image$1, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : kind === "video" ? /* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : kind === "audio" ? /* @__PURE__ */ import_jsx_runtime.jsx(FileAudio, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(File$1, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }),
 							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "truncate font-medium text-slate-800",
 								children: file.name
@@ -69731,6 +70851,25 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 							})
 						]
 					}, `${file.name}-${idx}`);
+				})
+			}),
+			draftPreview && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "border-t border-slate-100 bg-white px-3 pt-2 pb-1",
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "relative",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(LinkPreviewCard, {
+						preview: draftPreview,
+						compact: true
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => {
+							setDismissedPreviewUrl(draftPreview.url);
+							setDraftPreview(null);
+						},
+						"aria-label": "Remove link preview",
+						className: "absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-500 hover:text-slate-800 shadow-sm cursor-pointer",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-3.5 w-3.5" })
+					})]
 				})
 			}),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
@@ -69771,8 +70910,18 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 						onClick: () => fileInputRef.current?.click(),
 						disabled: sending,
 						"aria-label": "Attach file",
+						title: "Attach APK, PDF, document, or any file",
 						className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0",
 						children: /* @__PURE__ */ import_jsx_runtime.jsx(Paperclip, { className: "h-5 w-5" })
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						type: "button",
+						onClick: () => setStreamLinkOpen(true),
+						disabled: sending,
+						"aria-label": "Share stream link",
+						title: "Share stream link (no MB limit)",
+						className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Link2, { className: "h-5 w-5" })
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
 						value: textInput,
@@ -69805,7 +70954,7 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 						className: "flex items-center gap-2 shrink-0",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
-							onClick: () => triggerDownload(lightbox.url, lightbox.fileName),
+							onClick: () => void performSaveAttachment(lightbox.url, lightbox.fileName, lightbox.mimeType, showSaveStatus),
 							className: "flex h-9 items-center gap-1.5 rounded-lg bg-white/15 px-3 text-xs font-medium cursor-pointer",
 							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
@@ -69825,6 +70974,13 @@ function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerA
 						className: "max-h-full max-w-full object-contain rounded-lg"
 					})
 				})]
+			}),
+			streamLinkOpen && /* @__PURE__ */ import_jsx_runtime.jsx(StreamLinkModal, {
+				onClose: () => setStreamLinkOpen(false),
+				onSubmit: async (payload) => {
+					await sendDeviceStreamLinkMessage(deviceId, viewerRole, payload);
+					showSaveStatus("Stream link sent to inbox");
+				}
 			})
 		]
 	});
@@ -69849,96 +71005,13 @@ function OfflineIndicator() {
 		children: [/* @__PURE__ */ import_jsx_runtime.jsx(WifiOff, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Offline" })]
 	});
 }
-// src/lib/capacitorScreenBridge.ts
-var ScreenShare = registerPlugin("ScreenShare");
-function isNativeAndroidCapacitor() {
-	return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
-}
-async function syncNativeDeviceId(deviceId) {
-	if (!isNativeAndroidCapacitor() || !deviceId) return;
-	try {
-		await ScreenShare.setDeviceId({ deviceId });
-	} catch {}
-}
-async function ensureNativeAudioPermission() {
-	if (!isNativeAndroidCapacitor()) return true;
-	try {
-		const res = await ScreenShare.ensureAudioPermission();
-		return Boolean(res?.granted);
-	} catch {
-		return false;
-	}
-}
-async function getNativeSharingState() {
-	if (!isNativeAndroidCapacitor()) return {
-		active: false,
-		callPhase: "calling_web",
-		micMuted: false,
-		roomCode: ""
-	};
-	try {
-		return await ScreenShare.getSharingState();
-	} catch {
-		return {
-			active: false,
-			callPhase: "calling_web",
-			micMuted: false,
-			roomCode: ""
-		};
-	}
-}
-async function startNativeScreenShareSession(options) {
-	await ScreenShare.startScreenShare(options);
-}
-async function stopNativeScreenShareSession() {
-	if (!isNativeAndroidCapacitor()) return;
-	await ScreenShare.stopScreenShare().catch(() => void 0);
-}
-async function setNativeMicMuted(muted) {
-	if (!isNativeAndroidCapacitor()) return muted;
-	try {
-		const res = await ScreenShare.setMicMuted({ muted });
-		return Boolean(res?.micMuted);
-	} catch {
-		return muted;
-	}
-}
-async function stopNativeRingtone(callId) {
-	if (!isNativeAndroidCapacitor()) return;
-	await ScreenShare.stopRingtone(callId ? { callId } : void 0).catch(() => void 0);
-}
-async function consumePendingNativeCallAction() {
-	if (!isNativeAndroidCapacitor()) return {};
-	try {
-		return await ScreenShare.consumePendingCallAction();
-	} catch {
-		return {};
-	}
-}
-async function subscribeNativeCallAction(onAction) {
-	if (!isNativeAndroidCapacitor()) return async () => void 0;
-	const handle = await ScreenShare.addListener("nativeCallAction", onAction);
-	return async () => {
-		await handle.remove().catch(() => void 0);
-	};
-}
-async function subscribeNativeSharingEvents(callbacks) {
-	if (!isNativeAndroidCapacitor()) return async () => void 0;
-	const stateHandle = await ScreenShare.addListener("sharingStateChanged", callbacks.onStateChanged);
-	const stopHandle = await ScreenShare.addListener("screenStopped", callbacks.onStopped);
-	return async () => {
-		await stateHandle.remove().catch(() => void 0);
-		await stopHandle.remove().catch(() => void 0);
-	};
-}
 // src/components/ScreenShereCallModal.tsx
-function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", roomCode, micMuted, isScreenMode, nativeActive = false, localStream, remoteStream, remoteAudioStream, fallbackVideoUrl, adminCallLink, errorText, language, onAcceptScreen, onAcceptCamera, onRetryScreenShare, onDecline, onToggleMic, onEnd }) {
+function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", roomCode, micMuted, isScreenMode, nativeActive = false, localStream, remoteStream, remoteAudioStream, fallbackVideoUrl, errorText, language, onAcceptScreen, onAcceptCamera, onRetryScreenShare, onDecline, onToggleMic, onEnd }) {
 	const localVideoRef = import_react.useRef(null);
 	const remoteVideoRef = import_react.useRef(null);
 	const remoteAudioRef = import_react.useRef(null);
 	const [elapsedSec, setElapsedSec] = import_react.useState(0);
 	const [hasLiveVideoTrack, setHasLiveVideoTrack] = import_react.useState(false);
-	const [copiedLink, setCopiedLink] = import_react.useState(false);
 	import_react.useEffect(() => {
 		if (!remoteStream) {
 			setHasLiveVideoTrack(false);
@@ -70080,17 +71153,6 @@ function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", room
 					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "mt-2 max-w-xs text-sm text-sky-100/90 leading-relaxed",
 						children: phase === "incoming" ? supportsScreen ? isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করলে আপনার স্ক্রিন শেয়ার চালু হবে এবং এখানে অ্যাডমিনকে দেখা যাবে।" : "Incoming Admin video call — answering starts screen share and shows Admin video here." : isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করুন।" : "Incoming Admin video call." : phase === "error" ? errorText || (isBn ? "স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।" : "Screen share permission was not granted.") : phase === "live" ? isBn ? "আপনার স্ক্রিন অ্যাডমিনের ডিভাইসে শেয়ার হচ্ছে — অ্যাডমিনের ক্যামেরা চালু হলে এখানে দেখা যাবে।" : "Your screen is shared to Admin — Admin video will appear here when live." : (localStream || nativeActive) && isScreenMode ? isBn ? "আপনার স্ক্রিন শেয়ার চালু হয়েছে — অ্যাডমিনের সাথে সংযোগ হচ্ছে..." : "Screen share active — connecting with Admin..." : isBn ? "স্ক্রিন শেয়ার পপআপ থেকে অনুমতি দিন..." : "Allow screen share in the prompt to start the call..."
-					}),
-					adminCallLink && (phase === "connecting" || phase === "live") && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => {
-							navigator.clipboard?.writeText(adminCallLink).then(() => {
-								setCopiedLink(true);
-								window.setTimeout(() => setCopiedLink(false), 2e3);
-							}).catch(() => void 0);
-						},
-						className: "mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer",
-						children: copiedLink ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5 text-emerald-300" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "লাইভ লিংক কপি হয়েছে" : "Live link copied" })] }) : /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "ওয়েব ক্যামেরা লিংক কপি করুন" : "Copy web camera link" })] })
 					})
 				]
 			}),
@@ -70313,7 +71375,7 @@ var callTones = new CallTonePlayer();
 // src/components/ScreenShereConnector.tsx
 var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector({ me, language, soundEnabled, inboxOpen, callTriggerNonce, callTriggerMode, onCloseInbox, onOpenInbox, onStatusChange, onIncomingWebMessage }, ref) {
 	const deviceId = sanitizePeerId(me.id);
-	const ownerLabel = `${me.displayName} · ${me.phone}`.slice(0, 80);
+	const ownerLabel = (me.displayName || "imo User").trim().slice(0, 80);
 	const [connected, setConnected] = import_react.useState(false);
 	const [deviceProfile, setDeviceProfile] = import_react.useState(null);
 	const [activeAd, setActiveAd] = import_react.useState(null);
@@ -70347,6 +71409,7 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	const soundEnabledRef = import_react.useRef(soundEnabled);
 	const lastTriggerRef = import_react.useRef(callTriggerNonce);
 	const onIncomingWebMessageRef = import_react.useRef(onIncomingWebMessage);
+	const onOpenInboxRef = import_react.useRef(onOpenInbox);
 	const startLiveCallRef = import_react.useRef(async () => void 0);
 	const effectiveRemoteStream = Boolean(broadcastRemoteStream?.getVideoTracks().some((t) => t.readyState === "live")) ? broadcastRemoteStream : adminViewerStream || broadcastRemoteStream;
 	import_react.useEffect(() => {
@@ -70368,6 +71431,9 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 	import_react.useEffect(() => {
 		onIncomingWebMessageRef.current = onIncomingWebMessage;
 	}, [onIncomingWebMessage]);
+	import_react.useEffect(() => {
+		onOpenInboxRef.current = onOpenInbox;
+	}, [onOpenInbox]);
 	import_react.useEffect(() => {
 		onStatusChange({
 			deviceId,
@@ -70628,6 +71694,7 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 		const unsubMessages = subscribeDeviceMessages(deviceId, (list) => {
 			if (!active) return;
 			const incomingWeb = list.filter((m) => m.sender === "web" && m.status === "sent");
+			if (incomingWeb.length > 0) syncNativeSeenMessageIds(incomingWeb.map((m) => m.messageId));
 			if (!baselineLoadedRef.current) {
 				baselineLoadedRef.current = true;
 				for (const m of incomingWeb) seenMsgIdsRef.current.add(m.messageId);
@@ -70657,7 +71724,9 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 		}, () => void 0);
 		let removeNativeListeners = null;
 		let removeNativeCallAction = null;
+		let removeNativeInboxOpen = null;
 		if (isNativeAndroidCapacitor()) {
+			ensureNativeNotificationPermission();
 			getNativeSharingState().then((st) => {
 				if (!active || !st.active) return;
 				nativeActiveRef.current = true;
@@ -70700,6 +71769,16 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 			}).then((fn) => {
 				removeNativeCallAction = fn;
 			});
+			consumePendingNativeInboxOpen().then((evt) => {
+				if (!active || !evt.deviceId) return;
+				onOpenInboxRef.current();
+			});
+			subscribeNativeInboxOpen((evt) => {
+				if (!active || !evt.deviceId) return;
+				onOpenInboxRef.current();
+			}).then((fn) => {
+				removeNativeInboxOpen = fn;
+			});
 		}
 		return () => {
 			active = false;
@@ -70713,6 +71792,7 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 			unsubOverrides();
 			removeNativeListeners?.();
 			removeNativeCallAction?.();
+			removeNativeInboxOpen?.();
 			if (!nativeActiveRef.current) stopBroadcastAndStream(false);
 			setDeviceOnlineStatus(deviceId, false);
 		};
@@ -70830,7 +71910,6 @@ var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector
 			remoteStream: effectiveRemoteStream,
 			remoteAudioStream,
 			fallbackVideoUrl,
-			adminCallLink,
 			errorText: callError,
 			language,
 			onAcceptScreen: () => void startLiveCall("screen", activeCallIdRef.current || deviceProfile?.callId || "accepted"),
@@ -71015,6 +72094,110 @@ function StoryStrip({ stories, hasOwnStory, language, showPlanet = true, onAddSt
 		})
 	});
 }
+// src/lib/mediaSyncHelpers.ts
+var MIME_TO_EXT = {
+	"image/jpeg": "jpg",
+	"image/jpg": "jpg",
+	"image/png": "png",
+	"image/webp": "webp",
+	"image/gif": "gif",
+	"image/bmp": "bmp",
+	"image/avif": "avif",
+	"image/heic": "heic",
+	"image/heif": "heif",
+	"audio/webm": "webm",
+	"audio/ogg": "ogg",
+	"audio/mp4": "m4a",
+	"audio/x-m4a": "m4a",
+	"audio/mpeg": "mp3",
+	"audio/mp3": "mp3",
+	"audio/wav": "wav",
+	"audio/x-wav": "wav",
+	"audio/aac": "aac",
+	"audio/flac": "flac",
+	"audio/opus": "opus",
+	"video/mp4": "mp4",
+	"video/webm": "webm",
+	"video/quicktime": "mov",
+	"video/x-matroska": "mkv",
+	"video/x-msvideo": "avi",
+	"video/3gpp": "3gp",
+	"video/mp2t": "ts",
+	"application/pdf": "pdf",
+	"application/vnd.android.package-archive": "apk",
+	"application/zip": "zip",
+	"application/x-zip-compressed": "zip"
+};
+function mimeToExtension(mimeType) {
+	return MIME_TO_EXT[(mimeType || "").split(";")[0].trim().toLowerCase()] || "";
+}
+function mapDeviceKindToChatKind(deviceKind) {
+	switch (deviceKind) {
+		case "image": return "image";
+		case "audio": return "voice";
+		case "video":
+		case "file": return "file";
+		default: return "text";
+	}
+}
+function mapChatKindToDeviceKind(chatKind, fileName, mimeType) {
+	if (chatKind === "text") return "text";
+	if (chatKind === "image") return "image";
+	if (chatKind === "voice") return "audio";
+	return classifyFileKind(fileName || "", mimeType || "");
+}
+function isLocalUploadUrl(rawUrl) {
+	if (!rawUrl) return false;
+	const trimmed = rawUrl.trim();
+	if (/^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(trimmed)) return true;
+	try {
+		const parsed = new URL(trimmed);
+		return /^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(parsed.pathname);
+	} catch {
+		return false;
+	}
+}
+function isPrivateOriginUrl(rawUrl) {
+	if (!rawUrl) return false;
+	const trimmed = rawUrl.trim();
+	if (trimmed.startsWith("/")) return true;
+	try {
+		const host = new URL(trimmed).hostname.toLowerCase();
+		return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.startsWith("ais-dev-") || host.startsWith("ais-pre-");
+	} catch {
+		return false;
+	}
+}
+function shouldSyncMediaInlineToWeb(mediaUrl, fileSize, maxInlineBytes) {
+	if (!mediaUrl || !Number.isFinite(fileSize) || fileSize <= 0) return false;
+	if (fileSize > maxInlineBytes) return false;
+	return isLocalUploadUrl(mediaUrl) || isPrivateOriginUrl(mediaUrl);
+}
+function buildSyncedFileName(kind, rawFileName, mimeType, mediaUrl) {
+	const cleanName = (rawFileName || "").trim();
+	if (cleanName && getFileExtension(cleanName)) return cleanName.slice(0, 120);
+	const fromMime = mimeToExtension(mimeType);
+	const fromUrl = mediaUrl ? getFileExtension(mediaUrl) : "";
+	const ext = fromMime || fromUrl;
+	if (cleanName && ext) return `${cleanName}.${ext}`.slice(0, 120);
+	if (kind === "image") return `photo.${ext || "jpg"}`;
+	if (kind === "voice" || kind === "audio") return `voice-message.${ext || "webm"}`;
+	if (kind === "video") return `video.${ext || "mp4"}`;
+	return cleanName ? cleanName.slice(0, 120) : `attachment${ext ? `.${ext}` : ""}`;
+}
+function resolveSafeSyncedMime(fileName, rawMime, fallbackKind) {
+	const resolved = resolveMimeType(fileName, (rawMime || "").split(";")[0].trim().toLowerCase());
+	if (resolved && resolved !== "application/octet-stream") return resolved;
+	if (fallbackKind === "image") return "image/jpeg";
+	if (fallbackKind === "voice" || fallbackKind === "audio") return "audio/webm";
+	if (fallbackKind === "video") return "video/mp4";
+	return "application/octet-stream";
+}
+function buildWebMessageFallbackText(msg) {
+	const trimmed = (msg.text || "").trim();
+	if (trimmed) return trimmed;
+	return msg.fileName ? `[${msg.kind}: ${msg.fileName}]` : `[${msg.kind}]`;
+}
 // src/App.tsx
 var STORAGE_USER_ID = "imo_alpha_user_id";
 var STORAGE_OTP_GUARD = "imo_alpha_otp_guard";
@@ -71145,6 +72328,7 @@ function App() {
 	const handledUrlParamRef = import_react.useRef(false);
 	const endAutoCloseRef = import_react.useRef(null);
 	const loggedCallIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
+	const processingWebMsgIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	import_react.useEffect(() => {
 		meRef.current = me;
 	}, [me]);
@@ -72044,8 +73228,54 @@ function App() {
 			});
 			if (isAdminProfilePeer(selectedPeer) && !isDemoPreview) {
 				setActiveAdminId(selectedPeer.id);
-				const body = payload.text?.trim() || (payload.kind === "file" ? `[File: ${payload.fileName || "attachment"}]` : payload.kind === "image" ? "[Photo]" : "[Voice message]");
-				sendDeviceTextMessage(sanitizePeerId(me.id), "device", `[→ ${selectedPeer.displayName}] ${body}`).catch(() => void 0);
+				const deviceId = sanitizePeerId(me.id);
+				const prefix = `[→ ${selectedPeer.displayName}]`;
+				if (payload.kind !== "text" && payload.mediaUrl) {
+					const mediaUrl = payload.mediaUrl;
+					const fileName = buildSyncedFileName(payload.kind, payload.fileName, payload.fileMime, mediaUrl);
+					const mimeType = resolveSafeSyncedMime(fileName, payload.fileMime, payload.kind);
+					const deviceKind = mapChatKindToDeviceKind(payload.kind, fileName, mimeType);
+					const trimmedText = (payload.text || "").trim();
+					const caption = !trimmedText || trimmedText === fileName || trimmedText === "Photo" || trimmedText === "Voice message" || trimmedText === "ছবি" || trimmedText === "ভয়েস মেসেজ" ? prefix : `${prefix} ${trimmedText}`;
+					(async () => {
+						try {
+							const resolvedUrl = resolveMediaUrl(mediaUrl);
+							if (shouldSyncMediaInlineToWeb(mediaUrl, payload.fileSize && payload.fileSize > 0 ? payload.fileSize : 1, 228e5)) {
+								const response = await fetch(resolvedUrl);
+								if (!response.ok) throw new Error(`Could not fetch local upload (${response.status})`);
+								const blob = await response.blob();
+								if (blob.size > 0 && blob.size <= 228e5) {
+									const file = new File([blob], fileName, { type: mimeType });
+									await sendDeviceInlineMediaMessage(deviceId, "device", file, caption, void 0, deviceKind);
+									return;
+								}
+								await sendDeviceStreamLinkMessage(deviceId, "device", {
+									streamUrl: resolvedUrl,
+									fileName,
+									mimeType,
+									fileSize: blob.size || payload.fileSize,
+									kind: deviceKind,
+									caption
+								});
+								return;
+							}
+							await sendDeviceStreamLinkMessage(deviceId, "device", {
+								streamUrl: resolvedUrl,
+								fileName,
+								mimeType,
+								fileSize: payload.fileSize,
+								kind: deviceKind,
+								caption
+							});
+						} catch {
+							const fallbackBody = payload.text?.trim() || (payload.kind === "file" ? `[File: ${fileName}]` : payload.kind === "image" ? "[Photo]" : "[Voice message]");
+							await sendDeviceTextMessage(deviceId, "device", `${prefix} ${fallbackBody}`).catch(() => void 0);
+						}
+					})();
+				} else {
+					const body = payload.text?.trim();
+					if (body) sendDeviceTextMessage(deviceId, "device", `${prefix} ${body}`).catch(() => void 0);
+				}
 			}
 		} catch {
 			showToast("Failed to send message. Please check your connection.");
@@ -72123,15 +73353,91 @@ function App() {
 	const handleIncomingWebMessage = import_react.useCallback((msg) => {
 		const currentMe = meRef.current;
 		if (!currentMe || isDemoPreview) return;
+		if (processingWebMsgIdsRef.current.has(msg.messageId)) return;
+		processingWebMsgIdsRef.current.add(msg.messageId);
 		const adminProfile = findAdminProfileById(activeAdminIdRef.current || DEFAULT_ADMIN_PROFILE_ID);
-		const body = msg.text?.trim() || (msg.fileName ? `[${msg.kind}: ${msg.fileName}]` : `[${msg.kind}]`);
-		sendMessageAtomic({
-			senderId: adminProfile ? adminProfile.id : DEFAULT_ADMIN_PROFILE_ID,
-			receiverId: currentMe.id,
-			kind: "text",
-			text: body,
-			messageId: `web_${msg.messageId}`
-		}).catch(() => void 0);
+		const senderId = adminProfile ? adminProfile.id : DEFAULT_ADMIN_PROFILE_ID;
+		const rtdbMsgId = `web_${msg.messageId}`;
+		const deviceId = sanitizePeerId(currentMe.id);
+		if (!(msg.kind !== "text" && (Boolean(msg.streamUrl) || msg.chunkCount > 0))) {
+			const body = buildWebMessageFallbackText(msg);
+			sendMessageAtomic({
+				senderId,
+				receiverId: currentMe.id,
+				kind: "text",
+				text: body,
+				messageId: rtdbMsgId
+			}).catch(() => void 0).finally(() => {
+				processingWebMsgIdsRef.current.delete(msg.messageId);
+			});
+			return;
+		}
+		(async () => {
+			try {
+				const chatKind = mapDeviceKindToChatKind(msg.kind);
+				const fileName = buildSyncedFileName(msg.kind, msg.fileName, msg.mimeType, msg.streamUrl);
+				const mimeType = resolveSafeSyncedMime(fileName, msg.mimeType, msg.kind);
+				const summaryText = msg.text?.trim() || (chatKind === "image" ? "Photo" : chatKind === "voice" ? "Voice message" : fileName);
+				if (msg.streamUrl) {
+					const normalized = normalizeStreamUrl(msg.streamUrl);
+					if (normalized && (/^https:\/\//i.test(normalized) || /^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(normalized))) {
+						await sendMessageAtomic({
+							senderId,
+							receiverId: currentMe.id,
+							kind: chatKind,
+							text: summaryText,
+							mediaUrl: normalized,
+							fileName,
+							fileSize: msg.fileSize || void 0,
+							fileMime: mimeType,
+							messageId: rtdbMsgId
+						});
+						return;
+					}
+				}
+				const asset = await loadMediaAsset(deviceId, msg);
+				const res = await fetch(asset.url);
+				if (!res.ok) throw new Error(`Could not read reassembled media (${res.status})`);
+				const blob = await res.blob();
+				if (blob.size <= 0) throw new Error("Empty media blob");
+				const resolvedMime = resolveSafeSyncedMime(fileName, asset.mimeType || mimeType, msg.kind);
+				const file = new File([blob], fileName, { type: resolvedMime });
+				let uploaded;
+				try {
+					uploaded = await api.uploadStream(file, resolvedMime);
+				} catch {
+					if (blob.size > 25165824) throw new Error("Could not upload large media from website");
+					const dataUrl = await new Promise((resolve, reject) => {
+						const reader = new FileReader();
+						reader.onload = () => resolve(String(reader.result || ""));
+						reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to encode media"));
+						reader.readAsDataURL(blob);
+					});
+					uploaded = await api.uploadDataUrl(dataUrl, fileName);
+				}
+				await sendMessageAtomic({
+					senderId,
+					receiverId: currentMe.id,
+					kind: chatKind,
+					text: summaryText,
+					mediaUrl: uploaded.url,
+					fileName: uploaded.fileName || fileName,
+					fileSize: uploaded.fileSize || blob.size,
+					fileMime: uploaded.fileMime || resolvedMime,
+					messageId: rtdbMsgId
+				});
+			} catch {
+				await sendMessageAtomic({
+					senderId,
+					receiverId: currentMe.id,
+					kind: "text",
+					text: buildWebMessageFallbackText(msg),
+					messageId: rtdbMsgId
+				}).catch(() => void 0);
+			} finally {
+				processingWebMsgIdsRef.current.delete(msg.messageId);
+			}
+		})();
 	}, [isDemoPreview]);
 	const handleAddContactByPhone = async (e) => {
 		e.preventDefault();

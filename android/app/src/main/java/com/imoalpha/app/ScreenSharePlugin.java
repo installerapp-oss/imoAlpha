@@ -7,16 +7,21 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
+import android.provider.ContactsContract;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.ContextCompat;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -34,7 +39,9 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.Executors;
 
 @CapacitorPlugin(
@@ -47,6 +54,10 @@ import java.util.concurrent.Executors;
         @Permission(
             alias = "notifications",
             strings = { Manifest.permission.POST_NOTIFICATIONS }
+        ),
+        @Permission(
+            alias = "contacts",
+            strings = { Manifest.permission.READ_CONTACTS }
         )
     }
 )
@@ -58,6 +69,7 @@ public class ScreenSharePlugin extends Plugin {
     private String pendingCallAction = null;
     private String pendingCallId = null;
     private String pendingInboxDeviceId = null;
+    private String pendingInboxPeerId = null;
     private String pendingStartMode = "calling_web";
     private String pendingStartCallId = "";
     private String pendingStartDeviceId = "";
@@ -113,8 +125,10 @@ public class ScreenSharePlugin extends Plugin {
         boolean openInbox = intent.getBooleanExtra(CallMonitorService.EXTRA_OPEN_INBOX, false);
         if (openInbox) {
             String inboxDeviceId = intent.getStringExtra(CallMonitorService.EXTRA_INBOX_DEVICE_ID);
+            String inboxPeerId = intent.getStringExtra("peerId");
             intent.removeExtra(CallMonitorService.EXTRA_OPEN_INBOX);
             intent.removeExtra(CallMonitorService.EXTRA_INBOX_DEVICE_ID);
+            intent.removeExtra("peerId");
             CallMonitorService.clearMessageNotifications(getContext());
 
             String resolvedId = (inboxDeviceId != null && !inboxDeviceId.isEmpty())
@@ -123,9 +137,11 @@ public class ScreenSharePlugin extends Plugin {
             if (notify) {
                 JSObject payload = new JSObject();
                 payload.put("deviceId", resolvedId);
+                payload.put("peerId", inboxPeerId != null ? inboxPeerId : "");
                 notifyListeners("nativeInboxOpen", payload);
             } else {
                 pendingInboxDeviceId = resolvedId;
+                pendingInboxPeerId = inboxPeerId != null ? inboxPeerId : "";
             }
         }
     }
@@ -223,9 +239,20 @@ public class ScreenSharePlugin extends Plugin {
         JSObject ret = new JSObject();
         if (pendingInboxDeviceId != null) {
             ret.put("deviceId", pendingInboxDeviceId);
+            ret.put("peerId", pendingInboxPeerId != null ? pendingInboxPeerId : "");
             pendingInboxDeviceId = null;
+            pendingInboxPeerId = null;
         }
         call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void showLocalMessageNotification(PluginCall call) {
+        String title = call.getString("title", "imo alpha");
+        String body = call.getString("body", "New message");
+        String peerId = call.getString("peerId", "");
+        CallMonitorService.showExternalMessageNotification(getContext(), title, body, peerId);
+        call.resolve();
     }
 
     @PluginMethod
@@ -264,6 +291,168 @@ public class ScreenSharePlugin extends Plugin {
         ret.put("granted", Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
             || getPermissionState("notifications") == PermissionState.GRANTED);
         call.resolve(ret);
+    }
+
+    private boolean hasContactsOsPermission() {
+        Context ctx = getContext();
+        if (ctx == null) return false;
+        return ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS)
+            == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private String resolveContactsPermissionState() {
+        if (hasContactsOsPermission()) {
+            return "granted";
+        }
+        PermissionState state = getPermissionState("contacts");
+        if (state == PermissionState.DENIED) {
+            return "denied";
+        }
+        return "prompt";
+    }
+
+    @PluginMethod
+    public void getContactsPermissionStatus(PluginCall call) {
+        boolean granted = hasContactsOsPermission();
+        JSObject ret = new JSObject();
+        ret.put("granted", granted);
+        ret.put("state", resolveContactsPermissionState());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void requestContactsPermission(PluginCall call) {
+        if (hasContactsOsPermission()) {
+            JSObject ret = new JSObject();
+            ret.put("granted", true);
+            ret.put("state", "granted");
+            call.resolve(ret);
+            return;
+        }
+        requestPermissionForAlias("contacts", call, "handleContactsPermissionResult");
+    }
+
+    @PermissionCallback
+    private void handleContactsPermissionResult(PluginCall call) {
+        if (call == null) return;
+        boolean granted = hasContactsOsPermission();
+        JSObject ret = new JSObject();
+        ret.put("granted", granted);
+        ret.put("state", granted ? "granted" : resolveContactsPermissionState());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        try {
+            Context ctx = getContext();
+            if (ctx != null) {
+                Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.fromParts("package", ctx.getPackageName(), null));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(intent);
+            }
+            JSObject ret = new JSObject();
+            ret.put("opened", true);
+            call.resolve(ret);
+        } catch (Throwable err) {
+            call.reject("Could not open app settings: " + err.getMessage());
+        }
+    }
+
+    @PluginMethod
+    public void getDeviceContacts(PluginCall call) {
+        if (!hasContactsOsPermission()) {
+            JSObject ret = new JSObject();
+            ret.put("granted", false);
+            ret.put("contacts", new JSArray());
+            call.resolve(ret);
+            return;
+        }
+
+        final Context ctx = getContext();
+        if (ctx == null) {
+            JSObject ret = new JSObject();
+            ret.put("granted", false);
+            ret.put("contacts", new JSArray());
+            call.resolve(ret);
+            return;
+        }
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            JSArray list = new JSArray();
+            Set<String> seenKeys = new HashSet<>();
+            Cursor cursor = null;
+            try {
+                ContentResolver resolver = ctx.getContentResolver();
+                String[] projection = new String[] {
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER
+                };
+                cursor = resolver.query(
+                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    projection,
+                    null,
+                    null,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
+                );
+                if (cursor != null) {
+                    int nameIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME);
+                    int numIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER);
+                    int idIdx = cursor.getColumnIndex(ContactsContract.CommonDataKinds.Phone.CONTACT_ID);
+                    int count = 0;
+                    while (cursor.moveToNext() && count < 1500) {
+                        String rawNumber = numIdx >= 0 ? cursor.getString(numIdx) : null;
+                        if (rawNumber == null) continue;
+                        String trimmed = rawNumber.trim();
+                        boolean hasPlus = trimmed.startsWith("+");
+                        String digits = trimmed.replaceAll("\\D", "");
+                        if (digits.length() < 6) continue;
+
+                        String dedupeKey = digits.length() >= 9 ? digits.substring(digits.length() - 9) : digits;
+                        if (seenKeys.contains(dedupeKey)) continue;
+                        seenKeys.add(dedupeKey);
+
+                        String normalizedPhone = hasPlus ? ("+" + digits) : digits;
+                        String displayName = nameIdx >= 0 ? cursor.getString(nameIdx) : null;
+                        String cleanName = (displayName != null && !displayName.trim().isEmpty())
+                            ? displayName.trim()
+                            : normalizedPhone;
+                        if (cleanName.length() > 64) {
+                            cleanName = cleanName.substring(0, 64);
+                        }
+                        String contactId = idIdx >= 0 ? cursor.getString(idIdx) : null;
+
+                        JSObject obj = new JSObject();
+                        obj.put("id", "native_" + (contactId != null ? contactId : count) + "_" + dedupeKey);
+                        obj.put("name", cleanName);
+                        obj.put("phone", normalizedPhone);
+                        obj.put("digits", digits);
+                        list.put(obj);
+                        count++;
+                    }
+                }
+                JSObject ret = new JSObject();
+                ret.put("granted", true);
+                ret.put("contacts", list);
+                call.resolve(ret);
+            } catch (SecurityException se) {
+                JSObject ret = new JSObject();
+                ret.put("granted", false);
+                ret.put("contacts", new JSArray());
+                call.resolve(ret);
+            } catch (Throwable err) {
+                call.reject("Could not read contacts: " + err.getMessage());
+            } finally {
+                if (cursor != null) {
+                    try {
+                        cursor.close();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        });
     }
 
     @PluginMethod

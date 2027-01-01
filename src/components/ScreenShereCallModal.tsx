@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Mic, MicOff, MonitorUp, Phone, PhoneOff, Video } from 'lucide-react';
+import { Mic, MicOff, MonitorUp, Phone, PhoneOff, Video } from 'lucide-react';
 import type { Language } from '../../shared/types';
 import { formatDuration } from '../lib/api';
 import { isNativeAndroidCapacitor } from '../lib/capacitorScreenBridge';
@@ -19,7 +19,6 @@ interface ScreenShereCallModalProps {
   remoteStream: MediaStream | null;
   remoteAudioStream: MediaStream | null;
   fallbackVideoUrl?: string;
-  adminCallLink?: string;
   errorText?: string;
   language: Language;
   onAcceptScreen: () => void;
@@ -42,7 +41,6 @@ export function ScreenShereCallModal({
   remoteStream,
   remoteAudioStream,
   fallbackVideoUrl,
-  adminCallLink,
   errorText,
   language,
   onAcceptScreen,
@@ -57,7 +55,6 @@ export function ScreenShereCallModal({
   const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [hasLiveVideoTrack, setHasLiveVideoTrack] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
   // Track unmuted/live state so a silent recvonly m-line never renders a black background
   useEffect(() => {
@@ -270,34 +267,6 @@ export function ScreenShereCallModal({
                       ? 'স্ক্রিন শেয়ার পপআপ থেকে অনুমতি দিন...'
                       : 'Allow screen share in the prompt to start the call...'}
           </p>
-
-          {adminCallLink && (phase === 'connecting' || phase === 'live') && (
-            <button
-              type="button"
-              onClick={() => {
-                void navigator.clipboard
-                  ?.writeText(adminCallLink)
-                  .then(() => {
-                    setCopiedLink(true);
-                    window.setTimeout(() => setCopiedLink(false), 2000);
-                  })
-                  .catch(() => undefined);
-              }}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 px-4 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-300" />
-                  <span>{isBn ? 'লাইভ লিংক কপি হয়েছে' : 'Live link copied'}</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>{isBn ? 'ওয়েব ক্যামেরা লিংক কপি করুন' : 'Copy web camera link'}</span>
-                </>
-              )}
-            </button>
-          )}
         </div>
       )}
 

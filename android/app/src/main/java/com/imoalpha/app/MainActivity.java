@@ -1,11 +1,14 @@
 package com.imoalpha.app;
 
+import android.app.KeyguardManager;
 import android.app.PictureInPictureParams;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Rational;
+import android.view.WindowManager;
 
 import androidx.activity.OnBackPressedCallback;
 
@@ -46,9 +49,35 @@ public class MainActivity extends BridgeActivity {
         }
     }
 
+    private void handleLockScreenCallIntent(Intent intent) {
+        if (intent == null) return;
+        String action = intent.getStringExtra(CallMonitorService.EXTRA_CALL_ACTION);
+        if (!CallMonitorService.ACTION_ACCEPT.equals(action)) return;
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                setShowWhenLocked(true);
+                setTurnScreenOn(true);
+            } else if (getWindow() != null) {
+                getWindow().addFlags(
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                        | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                        | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                );
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+                if (km != null && km.isKeyguardLocked()) {
+                    km.requestDismissKeyguard(this, null);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         clearStaleServiceWorkerCache();
+        handleLockScreenCallIntent(getIntent());
         registerPlugin(ScreenSharePlugin.class);
         super.onCreate(savedInstanceState);
 
@@ -90,6 +119,7 @@ public class MainActivity extends BridgeActivity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        handleLockScreenCallIntent(intent);
         if (this.bridge != null) {
             this.bridge.onNewIntent(intent);
         }

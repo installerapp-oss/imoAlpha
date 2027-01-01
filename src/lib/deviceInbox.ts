@@ -17,6 +17,13 @@ import {
   handleScreenShereError,
   screenShereDb,
 } from './screenShereConfig';
+import { api } from './api';
+import {
+  inferFileNameFromUrl,
+  normalizeStreamUrl,
+  resolveMediaUrl,
+  resolveMimeType,
+} from './mediaDownload';
 import {
   MAX_CHUNK_COUNT,
   MAX_MEDIA_FILE_BYTES,
@@ -170,33 +177,91 @@ export async function sendDeviceTextMessage(
   }
 }
 
-export async function sendDeviceMediaMessage(
+export async function sendDeviceStreamLinkMessage(
+  deviceId: string,
+  sender: DeviceMessageSender,
+  options: {
+    streamUrl: string;
+    fileName?: string;
+    mimeType?: string;
+    fileSize?: number;
+    kind?: DeviceMessageKind;
+    caption?: string;
+  }
+): Promise<string> {
+  const safeDeviceId = sanitizePeerId(deviceId);
+  const normalizedUrl = normalizeStreamUrl(options.streamUrl);
+  if (!normalizedUrl) {
+    throw new Error('Please enter a valid http/https stream link.');
+  }
+  const absoluteStreamUrl = resolveMediaUrl(normalizedUrl);
+  const fileName = clampFileName(options.fileName?.trim() || inferFileNameFromUrl(normalizedUrl));
+  const mimeType = resolveMimeType(fileName, options.mimeType);
+  const kind: DeviceMessageKind =
+    options.kind && options.kind !== 'text'
+      ? options.kind
+      : classifyFileKind(fileName, mimeType);
+  const cleanCaption = options.caption ? clampMessageText(options.caption) : '';
+  const messageId = generatePeerId('str');
+  const msgRef = doc(screenShereDb, 'devices', safeDeviceId, 'messages', messageId);
+  const msgPath = `devices/${safeDeviceId}/messages/${messageId}`;
+
+  const payload: Record<string, unknown> = {
+    messageId,
+    deviceId: safeDeviceId,
+    sender,
+    kind,
+    status: 'sent',
+    fileName,
+    mimeType,
+    fileSize: typeof options.fileSize === 'number' && options.fileSize > 0 ? Math.floor(options.fileSize) : 0,
+    chunkCount: 0,
+    streamUrl: absoluteStreamUrl.slice(0, 1000),
+    container: fileName.toLowerCase().endsWith('.ts') ? 'mpegts' : 'standard',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  if (cleanCaption) {
+    payload.text = cleanCaption;
+  }
+
+  try {
+    await setDoc(msgRef, payload);
+    return messageId;
+  } catch (err) {
+    handleScreenShereError(err, FirestoreOperationType.CREATE, msgPath);
+    throw err;
+  }
+}
+
+export async function sendDeviceInlineMediaMessage(
   deviceId: string,
   sender: DeviceMessageSender,
   file: File,
   caption?: string,
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number) => void,
+  kindOverride?: DeviceMessageKind
 ): Promise<string> {
   const safeDeviceId = sanitizePeerId(deviceId);
   if (file.size <= 0) {
     throw new Error('Selected file is empty.');
   }
   if (file.size > MAX_MEDIA_FILE_BYTES) {
-    throw new Error(
-      `File is too large (${formatFileSize(file.size)}). Max inline size is ${formatFileSize(
-        MAX_MEDIA_FILE_BYTES
-      )}.`
-    );
+    throw new Error(`File exceeds ${formatFileSize(MAX_MEDIA_FILE_BYTES)} inline Firestore limit.`);
   }
 
   const fileName = clampFileName(file.name);
-  const mimeType = (file.type || 'application/octet-stream').slice(0, 128);
-  const kind = classifyFileKind(fileName, mimeType);
+  const mimeType = resolveMimeType(fileName, file.type);
+  const kind: DeviceMessageKind =
+    kindOverride && kindOverride !== 'text'
+      ? kindOverride
+      : classifyFileKind(fileName, mimeType);
+
   const buffer = new Uint8Array(await file.arrayBuffer());
   const chunkCount = Math.ceil(buffer.byteLength / MAX_RAW_CHUNK_BYTES);
 
   if (chunkCount < 1 || chunkCount > MAX_CHUNK_COUNT) {
-    throw new Error('File exceeds supported chunk count.');
+    throw new Error('File exceeds inline fallback chunk count. Use Stream Link instead.');
   }
 
   const messageId = generatePeerId('med');
@@ -254,6 +319,89 @@ export async function sendDeviceMediaMessage(
   }
 }
 
+function isCurrentOriginPrivateForExternalWeb(): boolean {
+  try {
+    const sampleUrl = resolveMediaUrl('/api/uploads/000000000000000000000000.jpg');
+    if (sampleUrl.startsWith('/')) return true;
+    const host = new URL(sampleUrl).hostname.toLowerCase();
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host.startsWith('ais-dev-') ||
+      host.startsWith('ais-pre-')
+    );
+  } catch {
+    return true;
+  }
+}
+
+export async function sendDeviceMediaMessage(
+  deviceId: string,
+  sender: DeviceMessageSender,
+  file: File,
+  caption?: string,
+  onProgress?: (percent: number) => void
+): Promise<string> {
+  const safeDeviceId = sanitizePeerId(deviceId);
+  if (file.size <= 0) {
+    throw new Error('Selected file is empty.');
+  }
+
+  const fileName = clampFileName(file.name);
+  const mimeType = resolveMimeType(fileName, file.type);
+  const kind = classifyFileKind(fileName, mimeType);
+
+  // On private/login-gated preview origins (ais-dev-*/localhost), external websites such as
+  // GitHub Pages cannot fetch /api/uploads/* across origins. Use Firestore inline chunks when
+  // the file fits so both sides display the real media immediately.
+  if (
+    sender === 'device' &&
+    file.size <= MAX_MEDIA_FILE_BYTES &&
+    isCurrentOriginPrivateForExternalWeb()
+  ) {
+    try {
+      return await sendDeviceInlineMediaMessage(safeDeviceId, sender, file, caption, onProgress, kind);
+    } catch {
+      // Fall through to stream upload if inline write fails
+    }
+  }
+
+  // Preferred path on public origins & for large files (> 22.8 MB): stream raw binary directly
+  // to server and save ONLY the lightweight streamUrl in Firebase (zero MB cap).
+  let streamUploadError: unknown = null;
+  try {
+    onProgress?.(2);
+    const uploaded = await api.uploadStream(file, mimeType, (pct) => {
+      onProgress?.(Math.min(96, pct));
+    });
+    const streamUrl = resolveMediaUrl(uploaded.url);
+    const msgId = await sendDeviceStreamLinkMessage(safeDeviceId, sender, {
+      streamUrl,
+      fileName: uploaded.fileName || fileName,
+      mimeType: uploaded.fileMime || mimeType,
+      fileSize: uploaded.fileSize || file.size,
+      kind,
+      caption,
+    });
+    onProgress?.(100);
+    return msgId;
+  } catch (err) {
+    streamUploadError = err;
+  }
+
+  // Fallback for offline/static environments ONLY when the file fits inside Firestore inline chunks
+  if (file.size > MAX_MEDIA_FILE_BYTES) {
+    const reason =
+      streamUploadError instanceof Error ? ` (${streamUploadError.message})` : '';
+    throw new Error(
+      `Could not stream large file (${formatFileSize(file.size)})${reason}. Use the Stream Link button to share a Google Drive, Dropbox, or direct HTTPS link with zero size limit.`
+    );
+  }
+
+  return sendDeviceInlineMediaMessage(safeDeviceId, sender, file, caption, onProgress, kind);
+}
+
 export async function loadMediaAsset(
   deviceId: string,
   message: DeviceMessage
@@ -263,15 +411,18 @@ export async function loadMediaAsset(
   const cached = blobUrlCache.get(cacheKey);
   if (cached) return cached;
 
-  if (message.streamUrl && /^https?:\/\//i.test(message.streamUrl)) {
-    const asset: LoadedMediaAsset = {
-      url: message.streamUrl,
-      mimeType: message.mimeType || 'application/octet-stream',
-      container: message.container === 'mpegts' ? 'mpegts' : 'standard',
-      isBlobUrl: false,
-    };
-    blobUrlCache.set(cacheKey, asset);
-    return asset;
+  if (message.streamUrl) {
+    const resolvedStreamUrl = resolveMediaUrl(message.streamUrl);
+    if (/^https?:\/\//i.test(resolvedStreamUrl) || resolvedStreamUrl.startsWith('/')) {
+      const asset: LoadedMediaAsset = {
+        url: resolvedStreamUrl,
+        mimeType: resolveMimeType(message.fileName || '', message.mimeType),
+        container: message.container === 'mpegts' ? 'mpegts' : 'standard',
+        isBlobUrl: false,
+      };
+      blobUrlCache.set(cacheKey, asset);
+      return asset;
+    }
   }
 
   if (message.chunkCount <= 0) {

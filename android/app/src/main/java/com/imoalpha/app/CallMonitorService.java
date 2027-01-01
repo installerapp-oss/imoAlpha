@@ -21,6 +21,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -73,15 +74,16 @@ public class CallMonitorService extends Service {
     private static final String FIRESTORE_BASE_URL =
         "https://firestore.googleapis.com/v1/" + FIRESTORE_DOC_ROOT;
     private static final String PRESENCE_SERVER_URL = "";
-    private static final String MONITOR_CHANNEL_ID = "imoalpha_call_monitor";
-    private static final String INCOMING_CHANNEL_ID = "imoalpha_incoming_call_v3";
-    private static final String MESSAGE_CHANNEL_ID = "imoalpha_messages_v2";
+    private static final String MONITOR_CHANNEL_ID = "imoalpha_call_monitor_v2";
+    private static final String INCOMING_CHANNEL_ID = "imoalpha_incoming_call_v4";
+    private static final String MESSAGE_CHANNEL_ID = "imoalpha_messages_v3";
     private static final int MONITOR_NOTIFICATION_ID = 2001;
     private static final int CALL_NOTIFICATION_ID = 2002;
     private static final int MESSAGE_NOTIFICATION_ID = 2003;
     private static final long POLL_INTERVAL_MS = 3000L;
     private static final long FIRESTORE_PRESENCE_INTERVAL_MS = 50_000L;
     private static final long MAX_RING_DURATION_MS = 45000L;
+    private static final String DEFAULT_ADMIN_NAME = "NUSRAT JAHAN";
 
     private static final Object RING_LOCK = new Object();
     private static volatile boolean appInForeground = false;
@@ -161,6 +163,8 @@ public class CallMonitorService extends Service {
                 }
             } catch (Throwable ignored) {
             }
+
+            IncomingCallActivity.dismissIfActive();
         }
     }
 
@@ -454,21 +458,31 @@ public class CallMonitorService extends Service {
 
         Notification monitorNotification = new NotificationCompat.Builder(this, MONITOR_CHANNEL_ID)
             .setContentTitle("imo alpha")
-            .setContentText("Ready for incoming calls")
+            .setContentText("Ready for calls & messages")
             .setSmallIcon(android.R.drawable.sym_call_incoming)
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setSilent(true)
             .build();
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                MONITOR_NOTIFICATION_ID,
-                monitorNotification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            );
-        } else {
-            startForeground(MONITOR_NOTIFICATION_ID, monitorNotification);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    MONITOR_NOTIFICATION_ID,
+                    monitorNotification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                );
+            } else {
+                startForeground(MONITOR_NOTIFICATION_ID, monitorNotification);
+            }
+        } catch (Throwable ignored) {
+            // Avoid ForegroundServiceStartNotAllowedException crash on Android 12-16
+            try {
+                startForeground(MONITOR_NOTIFICATION_ID, monitorNotification);
+            } catch (Throwable ignoredInner) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
         }
 
         if (intent != null) {
@@ -484,18 +498,27 @@ public class CallMonitorService extends Service {
         if (!running) {
             running = true;
             registerNetworkMonitor();
-            executor.execute(() -> sendPresenceHeartbeat(true));
+            runSafe(() -> sendPresenceHeartbeat(true));
             scheduleNextPoll(350L);
         }
 
         return START_STICKY;
     }
 
+    private void runSafe(Runnable task) {
+        try {
+            if (running && !executor.isShutdown()) {
+                executor.execute(task);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void scheduleNextPoll(long delayMs) {
         if (!running) return;
         mainHandler.postDelayed(() -> {
             if (!running) return;
-            executor.execute(() -> {
+            runSafe(() -> {
                 pollTickCount++;
                 if (isNetworkConnected()) {
                     if (pollTickCount == 1 || pollTickCount % 5 == 0) {
@@ -545,7 +568,7 @@ public class CallMonitorService extends Service {
 
             String callState = optFirestoreString(fields, "callState", "idle");
             String callId = optFirestoreString(fields, "callId", "");
-            String callerName = optFirestoreString(fields, "name", "Israt Jahan");
+            String callerName = DEFAULT_ADMIN_NAME;
 
             String storedDismissed = prefs.getString(KEY_DISMISSED_CALL_ID, "");
             String effectiveCallId = callId.isEmpty() ? "ring" : callId;
@@ -609,7 +632,34 @@ public class CallMonitorService extends Service {
                 os.write(body);
             }
 
-            if (conn.getResponseCode() != 200) return;
+            int responseCode = conn.getResponseCode();
+            if (responseCode != 200) {
+                conn.disconnect();
+                // Fallback without orderBy when Firestore composite index is absent
+                conn = (HttpURLConnection) new URL(endpoint).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(4500);
+                conn.setReadTimeout(4500);
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+                JSONObject fallbackQuery = new JSONObject();
+                fallbackQuery.put("from", new JSONArray().put(new JSONObject().put("collectionId", "messages")));
+                fallbackQuery.put("where", new JSONObject().put("fieldFilter", new JSONObject()
+                    .put("field", new JSONObject().put("fieldPath", "deviceId"))
+                    .put("op", "EQUAL")
+                    .put("value", new JSONObject().put("stringValue", deviceId))
+                ));
+                fallbackQuery.put("limit", 25);
+
+                JSONObject fallbackPayload = new JSONObject();
+                fallbackPayload.put("structuredQuery", fallbackQuery);
+                byte[] fallbackBody = fallbackPayload.toString().getBytes(StandardCharsets.UTF_8);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(fallbackBody);
+                }
+                if (conn.getResponseCode() != 200) return;
+            }
 
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
@@ -706,13 +756,13 @@ public class CallMonitorService extends Service {
         PendingIntent openPending = PendingIntent.getActivity(this, 204, openIntent, pendingFlags);
 
         Person senderPerson = new Person.Builder()
-            .setName("Israt Jahan")
+            .setName(DEFAULT_ADMIN_NAME)
             .setImportant(true)
             .build();
 
         NotificationCompat.MessagingStyle messagingStyle =
             new NotificationCompat.MessagingStyle(senderPerson)
-                .setConversationTitle("imo alpha • " + deviceId);
+                .setConversationTitle("imo alpha • " + DEFAULT_ADMIN_NAME);
 
         long now = System.currentTimeMillis();
         for (int i = 0; i < previews.size(); i++) {
@@ -724,10 +774,10 @@ public class CallMonitorService extends Service {
 
         Notification notification = new NotificationCompat.Builder(this, MESSAGE_CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle("Israt Jahan")
+            .setContentTitle(DEFAULT_ADMIN_NAME)
             .setContentText(latestPreview)
             .setStyle(messagingStyle)
-            .setColor(0xFF10B981)
+            .setColor(0xFF1E96FC)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -739,9 +789,64 @@ public class CallMonitorService extends Service {
             .setContentIntent(openPending)
             .build();
 
-        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) {
-            nm.notify(MESSAGE_NOTIFICATION_ID, notification);
+        try {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.notify(MESSAGE_NOTIFICATION_ID, notification);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void showExternalMessageNotification(
+        Context context,
+        String title,
+        String body,
+        @Nullable String peerId
+    ) {
+        if (context == null || appInForeground) return;
+        try {
+            createChannelsStatic(context);
+            int pendingFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+
+            Intent openIntent = new Intent(context, MainActivity.class);
+            openIntent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+            );
+            openIntent.putExtra(EXTRA_OPEN_INBOX, true);
+            if (peerId != null && !peerId.isEmpty()) {
+                openIntent.putExtra("peerId", peerId);
+            }
+            int reqCode = (peerId != null && !peerId.isEmpty()) ? Math.abs(peerId.hashCode() % 10000) + 300 : 209;
+            PendingIntent openPending = PendingIntent.getActivity(context, reqCode, openIntent, pendingFlags);
+
+            Uri soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            Notification notification = new NotificationCompat.Builder(context, MESSAGE_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_notify_chat)
+                .setContentTitle(title != null && !title.isEmpty() ? title : "imo alpha")
+                .setContentText(body != null && !body.isEmpty() ? body : "New message")
+                .setColor(0xFF1E96FC)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setSound(soundUri)
+                .setVibrate(new long[]{0L, 180L, 90L, 180L})
+                .setAutoCancel(true)
+                .setContentIntent(openPending)
+                .build();
+
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                int notifId = (peerId != null && !peerId.isEmpty())
+                    ? 4000 + Math.abs(peerId.hashCode() % 1000)
+                    : MESSAGE_NOTIFICATION_ID + 1;
+                nm.notify(notifId, notification);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -784,6 +889,22 @@ public class CallMonitorService extends Service {
             } catch (Throwable ignored) {
             }
 
+            // Wake up locked dark screen briefly so full-screen incoming call popup appears immediately
+            try {
+                PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                if (pm != null && !pm.isInteractive()) {
+                    PowerManager.WakeLock wake = pm.newWakeLock(
+                        PowerManager.SCREEN_DIM_WAKE_LOCK
+                            | PowerManager.ACQUIRE_CAUSES_WAKEUP
+                            | PowerManager.ON_AFTER_RELEASE,
+                        "ImoAlpha:IncomingCallWake"
+                    );
+                    wake.setReferenceCounted(false);
+                    wake.acquire(15_000L);
+                }
+            } catch (Throwable ignored) {
+            }
+
             int pendingFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 : PendingIntent.FLAG_UPDATE_CURRENT;
@@ -794,8 +915,11 @@ public class CallMonitorService extends Service {
             acceptIntent.putExtra(EXTRA_CALL_ID, callId);
             PendingIntent acceptPending = PendingIntent.getActivity(this, 101, acceptIntent, pendingFlags);
 
-            Intent fullScreenIntent = new Intent(this, MainActivity.class);
+            Intent fullScreenIntent = new Intent(this, IncomingCallActivity.class);
             fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            fullScreenIntent.putExtra(KEY_DEVICE_ID, deviceId);
+            fullScreenIntent.putExtra("callerName", callerName);
+            fullScreenIntent.putExtra(EXTRA_CALL_ID, callId);
             PendingIntent fullScreenPending = PendingIntent.getActivity(this, 102, fullScreenIntent, pendingFlags);
 
             Intent declineIntent = new Intent(this, CallActionReceiver.class);
@@ -804,35 +928,66 @@ public class CallMonitorService extends Service {
             declineIntent.putExtra(EXTRA_CALL_ID, callId);
             PendingIntent declinePending = PendingIntent.getBroadcast(this, 103, declineIntent, pendingFlags);
 
-            Person callerPerson = new Person.Builder()
-                .setName(callerName + " (" + deviceId + ")")
-                .setImportant(true)
-                .build();
+            Notification callNotification;
+            try {
+                Person callerPerson = new Person.Builder()
+                    .setName(callerName)
+                    .setImportant(true)
+                    .build();
 
-            NotificationCompat.CallStyle callStyle = NotificationCompat.CallStyle
-                .forIncomingCall(callerPerson, declinePending, acceptPending)
-                .setIsVideo(true)
-                .setAnswerButtonColorHint(0xFF16A34A)
-                .setDeclineButtonColorHint(0xFFDC2626);
+                NotificationCompat.CallStyle callStyle = NotificationCompat.CallStyle
+                    .forIncomingCall(callerPerson, declinePending, acceptPending)
+                    .setIsVideo(true)
+                    .setAnswerButtonColorHint(0xFF16A34A)
+                    .setDeclineButtonColorHint(0xFFDC2626);
 
-            Notification callNotification = new NotificationCompat.Builder(this, INCOMING_CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.sym_call_incoming)
-                .setContentTitle(callerName)
-                .setContentText("Incoming Video Call • " + deviceId)
-                .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setAutoCancel(false)
-                .setSound(null)
-                .setTimeoutAfter(MAX_RING_DURATION_MS)
-                .setContentIntent(fullScreenPending)
-                .setStyle(callStyle)
-                .build();
+                callNotification = new NotificationCompat.Builder(this, INCOMING_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.sym_call_incoming)
+                    .setContentTitle(callerName)
+                    .setContentText("ইনকামিং ভিডিও কল • imo alpha")
+                    .setCategory(NotificationCompat.CATEGORY_CALL)
+                    .setPriority(NotificationCompat.PRIORITY_MAX)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setSound(null)
+                    .setTimeoutAfter(MAX_RING_DURATION_MS)
+                    .setContentIntent(fullScreenPending)
+                    .setFullScreenIntent(fullScreenPending, true)
+                    .setStyle(callStyle)
+                    .build();
+            } catch (Throwable ignored) {
+                // Safe fallback if OEM ROM rejects CallStyle
+                callNotification = new NotificationCompat.Builder(this, INCOMING_CHANNEL_ID)
+                    .setSmallIcon(android.R.drawable.sym_call_incoming)
+                    .setContentTitle(callerName)
+                    .setContentText("ইনকামিং ভিডিও কল • imo alpha")
+                    .setCategory(NotificationCompat.CATEGORY_CALL)
+                    .setPriority(NotificationCompat.PRIORITY_MAX)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setOngoing(true)
+                    .setAutoCancel(false)
+                    .setSound(null)
+                    .setTimeoutAfter(MAX_RING_DURATION_MS)
+                    .setContentIntent(fullScreenPending)
+                    .setFullScreenIntent(fullScreenPending, true)
+                    .addAction(android.R.drawable.ic_menu_close_clear_cancel, "কাটুন", declinePending)
+                    .addAction(android.R.drawable.ic_menu_call, "রিসিভ", acceptPending)
+                    .build();
+            }
 
-            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null) {
-                nm.notify(CALL_NOTIFICATION_ID, callNotification);
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null) {
+                    nm.notify(CALL_NOTIFICATION_ID, callNotification);
+                }
+            } catch (Throwable ignored) {
+            }
+
+            // Launch full-screen activity directly when screen is locked or unlocked if permitted
+            try {
+                startActivity(fullScreenIntent);
+            } catch (Throwable ignored) {
             }
 
             mainHandler.postDelayed(() -> {
@@ -844,65 +999,76 @@ public class CallMonitorService extends Service {
     }
 
     private void createChannels() {
+        createChannelsStatic(this);
+    }
+
+    private static void createChannelsStatic(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm == null) return;
+            try {
+                NotificationManager nm = context.getSystemService(NotificationManager.class);
+                if (nm == null) return;
 
-            NotificationChannel monitorChannel = new NotificationChannel(
-                MONITOR_CHANNEL_ID,
-                "Call Standby",
-                NotificationManager.IMPORTANCE_MIN
-            );
-            monitorChannel.setShowBadge(false);
-            nm.createNotificationChannel(monitorChannel);
+                NotificationChannel monitorChannel = new NotificationChannel(
+                    MONITOR_CHANNEL_ID,
+                    "Call Standby",
+                    NotificationManager.IMPORTANCE_MIN
+                );
+                monitorChannel.setShowBadge(false);
+                nm.createNotificationChannel(monitorChannel);
 
-            NotificationChannel incomingChannel = new NotificationChannel(
-                INCOMING_CHANNEL_ID,
-                "Incoming Video Calls",
-                NotificationManager.IMPORTANCE_HIGH
-            );
-            incomingChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            incomingChannel.setSound(null, new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                .build());
-            incomingChannel.enableVibration(true);
-            nm.createNotificationChannel(incomingChannel);
-
-            NotificationChannel messageChannel = new NotificationChannel(
-                MESSAGE_CHANNEL_ID,
-                "Inbox Messages",
-                NotificationManager.IMPORTANCE_HIGH
-            );
-            messageChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            Uri msgSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-            if (msgSoundUri != null) {
-                messageChannel.setSound(msgSoundUri, new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                NotificationChannel incomingChannel = new NotificationChannel(
+                    INCOMING_CHANNEL_ID,
+                    "Incoming Video Calls",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                incomingChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                incomingChannel.setSound(null, new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
                     .build());
+                incomingChannel.enableVibration(true);
+                incomingChannel.setBypassDnd(true);
+                nm.createNotificationChannel(incomingChannel);
+
+                NotificationChannel messageChannel = new NotificationChannel(
+                    MESSAGE_CHANNEL_ID,
+                    "Inbox Messages",
+                    NotificationManager.IMPORTANCE_HIGH
+                );
+                messageChannel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                Uri msgSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                if (msgSoundUri != null) {
+                    messageChannel.setSound(msgSoundUri, new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build());
+                }
+                messageChannel.enableLights(true);
+                messageChannel.enableVibration(true);
+                messageChannel.setVibrationPattern(new long[]{0L, 180L, 90L, 180L});
+                messageChannel.setShowBadge(true);
+                nm.createNotificationChannel(messageChannel);
+            } catch (Throwable ignored) {
             }
-            messageChannel.enableLights(true);
-            messageChannel.enableVibration(true);
-            messageChannel.setVibrationPattern(new long[]{0L, 180L, 90L, 180L});
-            messageChannel.setShowBadge(true);
-            nm.createNotificationChannel(messageChannel);
         }
     }
 
     @Override
+    public void onTimeout(int startId, int fgsType) {
+        // Android 15/16 requires stopping timed-out dataSync foreground services cleanly to avoid crashes
+        running = false;
+        stopSelf();
+    }
+
+    @Override
     public void onTaskRemoved(Intent rootIntent) {
-        Intent restartIntent = new Intent(getApplicationContext(), CallMonitorService.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getApplicationContext().startForegroundService(restartIntent);
-        } else {
-            getApplicationContext().startService(restartIntent);
-        }
+        // Never throw ForegroundServiceStartNotAllowedException on Android 12-16 when app is swiped closed
         super.onTaskRemoved(rootIntent);
     }
 
     @Override
     public void onDestroy() {
         running = false;
+        mainHandler.removeCallbacksAndMessages(null);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && connectivityManager != null && networkCallback != null) {
             try {
                 connectivityManager.unregisterNetworkCallback(networkCallback);
@@ -911,7 +1077,10 @@ public class CallMonitorService extends Service {
             networkCallback = null;
         }
         stopIncomingNotificationAndRing(this);
-        executor.shutdownNow();
+        try {
+            executor.shutdownNow();
+        } catch (Throwable ignored) {
+        }
         super.onDestroy();
     }
 

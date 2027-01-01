@@ -13,6 +13,7 @@ import {
   PhoneOutgoing,
   Plus,
   RefreshCw,
+  Settings,
   ShieldCheck,
   Upload,
   UserPlus,
@@ -28,6 +29,13 @@ import type {
   UserProfile,
 } from '../../shared/types';
 import { formatDuration, formatShortDate } from '../lib/api';
+import {
+  getNativeContactsPermissionStatus,
+  isNativeAndroidCapacitor,
+  openNativeAppSettings,
+  readNativeDeviceContacts,
+  requestNativeContactsPermission,
+} from '../lib/capacitorScreenBridge';
 import {
   createChannel,
   createGroup,
@@ -111,13 +119,16 @@ export function PhoneContactsPanel({
   const [creating, setCreating] = useState(false);
 
   // Phonebook sync state
+  const isNativeAndroid = isNativeAndroidCapacitor();
   const [permissionGranted, setPermissionGranted] = useState<boolean>(() => {
+    if (isNativeAndroidCapacitor()) return false;
     try {
       return localStorage.getItem(STORAGE_CONTACTS_PERM) === 'granted';
     } catch {
       return false;
     }
   });
+  const [permissionDenied, setPermissionDenied] = useState<boolean>(false);
   const [phoneBook, setPhoneBook] = useState<PhoneBookEntry[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_PHONEBOOK_CACHE);
@@ -132,6 +143,8 @@ export function PhoneContactsPanel({
   const [syncing, setSyncing] = useState(false);
   const [notice, setNotice] = useState('');
   const vcfInputRef = useRef<HTMLInputElement | null>(null);
+  const matchRunIdRef = useRef(0);
+  const lastAutoMatchedRef = useRef(false);
 
   useEffect(() => {
     if (isDemoPreview) return;
@@ -146,18 +159,46 @@ export function PhoneContactsPanel({
 
   const matchEntriesAgainstDatabase = useCallback(
     async (entries: PhoneBookEntry[]) => {
+      const runId = ++matchRunIdRef.current;
       if (entries.length === 0) {
         setMatched([]);
         return;
       }
+      // Immediately show saved phonebook entries so the list is never blank while verifying
+      setMatched((prev) => {
+        const prevMap = new Map(prev.map((m) => [m.entry.digits, m.registeredUser]));
+        return entries.map((entry) => ({
+          entry,
+          registeredUser: prevMap.get(entry.digits) ?? null,
+        }));
+      });
+
       setSyncing(true);
       try {
-        const results: MatchedPhoneContact[] = [];
-        for (const entry of entries.slice(0, 150)) {
-          const found = await lookupUserByPhone(entry.phone);
-          const valid = found && found.id !== me.id ? found : null;
-          results.push({ entry, registeredUser: valid });
+        const target = entries.slice(0, 500);
+        const results: MatchedPhoneContact[] = entries.map((entry) => ({
+          entry,
+          registeredUser: null,
+        }));
+        const chunkSize = 8;
+        for (let i = 0; i < target.length; i += chunkSize) {
+          if (matchRunIdRef.current !== runId) return;
+          const slice = target.slice(i, i + chunkSize);
+          const resolved = await Promise.all(
+            slice.map(async (entry) => {
+              try {
+                const found = await lookupUserByPhone(entry.phone);
+                return found && found.id !== me.id ? found : null;
+              } catch {
+                return null;
+              }
+            })
+          );
+          resolved.forEach((user, idx) => {
+            results[i + idx] = { entry: target[i + idx], registeredUser: user };
+          });
         }
+        if (matchRunIdRef.current !== runId) return;
         results.sort((a, b) => {
           if (a.registeredUser && !b.registeredUser) return -1;
           if (!a.registeredUser && b.registeredUser) return 1;
@@ -165,24 +206,20 @@ export function PhoneContactsPanel({
         });
         setMatched(results);
       } finally {
-        setSyncing(false);
+        if (matchRunIdRef.current === runId) {
+          setSyncing(false);
+        }
       }
     },
     [me.id]
   );
-
-  useEffect(() => {
-    if (permissionGranted && phoneBook.length > 0) {
-      void matchEntriesAgainstDatabase(phoneBook);
-    }
-  }, [matchEntriesAgainstDatabase, permissionGranted, phoneBook]);
 
   const persistPhoneBook = useCallback(
     (entries: PhoneBookEntry[]) => {
       const clean = dedupePhoneBookEntries(entries);
       setPhoneBook(clean);
       try {
-        localStorage.setItem(STORAGE_PHONEBOOK_CACHE, JSON.stringify(clean.slice(0, 300)));
+        localStorage.setItem(STORAGE_PHONEBOOK_CACHE, JSON.stringify(clean.slice(0, 500)));
       } catch {
         // ignore quota errors
       }
@@ -191,8 +228,132 @@ export function PhoneContactsPanel({
     [matchEntriesAgainstDatabase]
   );
 
+  const syncNativeDeviceContacts = useCallback(
+    async (showEmptyNotice = false) => {
+      setSyncing(true);
+      try {
+        const res = await readNativeDeviceContacts();
+        if (!res.granted) {
+          setPermissionGranted(false);
+          setSyncing(false);
+          return false;
+        }
+        setPermissionGranted(true);
+        setPermissionDenied(false);
+        try {
+          localStorage.setItem(STORAGE_CONTACTS_PERM, 'granted');
+        } catch {
+          // ignore
+        }
+        if (res.contacts.length > 0) {
+          persistPhoneBook(res.contacts);
+          setNotice(
+            bn
+              ? `${res.contacts.length}টি ফোনবুক নম্বর সিঙ্ক হয়েছে।`
+              : `Synced ${res.contacts.length} phonebook contacts.`
+          );
+        } else {
+          persistPhoneBook([]);
+          if (showEmptyNotice) {
+            setNotice(
+              bn
+                ? 'ফোনবুকে কোনো সেভ থাকা নম্বর পাওয়া যায়নি।'
+                : 'No saved phone numbers found on this device.'
+            );
+          }
+        }
+        return true;
+      } catch {
+        setNotice(
+          bn
+            ? 'ফোনবুক কন্টাক্ট পড়তে সমস্যা হয়েছে। আবার চেষ্টা করুন।'
+            : 'Could not read phone contacts. Please try again.'
+        );
+        return false;
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [bn, persistPhoneBook]
+  );
+
+  // Check real OS Contacts permission on mount and whenever returning from Android Settings
+  useEffect(() => {
+    if (!isNativeAndroid) return;
+    let active = true;
+    const checkAndSync = async () => {
+      const status = await getNativeContactsPermissionStatus();
+      if (!active) return;
+      if (status.granted) {
+        setPermissionGranted(true);
+        setPermissionDenied(false);
+        await syncNativeDeviceContacts(false);
+      } else {
+        setPermissionGranted(false);
+        setPermissionDenied(status.state === 'denied');
+        try {
+          localStorage.removeItem(STORAGE_CONTACTS_PERM);
+        } catch {
+          // ignore
+        }
+      }
+    };
+    void checkAndSync();
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible') {
+        void checkAndSync();
+      }
+    };
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('focus', handleResume);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('focus', handleResume);
+    };
+  }, [isNativeAndroid, syncNativeDeviceContacts]);
+
+  // Web fallback: run match once for cached phonebook when already granted
+  useEffect(() => {
+    if (isNativeAndroid || lastAutoMatchedRef.current) return;
+    if (permissionGranted && phoneBook.length > 0) {
+      lastAutoMatchedRef.current = true;
+      void matchEntriesAgainstDatabase(phoneBook);
+    }
+  }, [isNativeAndroid, matchEntriesAgainstDatabase, permissionGranted, phoneBook]);
+
+  const handleOpenSettings = async () => {
+    const opened = await openNativeAppSettings();
+    if (!opened) {
+      setNotice(
+        bn
+          ? 'ফোনের Settings → Apps → imo alpha → Permissions → Contacts চালু করুন।'
+          : 'Open Settings → Apps → imo alpha → Permissions → Contacts to enable access.'
+      );
+    }
+  };
+
   const handleEnableContactsPermission = async () => {
     setNotice('');
+    if (isNativeAndroid) {
+      const status = await requestNativeContactsPermission();
+      if (status.granted) {
+        setPermissionGranted(true);
+        setPermissionDenied(false);
+        await syncNativeDeviceContacts(true);
+        return;
+      }
+      setPermissionGranted(false);
+      setPermissionDenied(true);
+      setNotice(
+        bn
+          ? 'কন্টাক্ট পারমিশন বন্ধ আছে। নিচের "সেটিংস খুলুন" বাটনে চাপ দিয়ে Contacts অনুমতি চালু করুন।'
+          : 'Contacts permission is off. Tap "Open Settings" below to enable Contacts access.'
+      );
+      return;
+    }
+
     try {
       localStorage.setItem(STORAGE_CONTACTS_PERM, 'granted');
     } catch {
@@ -232,6 +393,18 @@ export function PhoneContactsPanel({
 
   const handlePickFromDevice = async () => {
     setNotice('');
+    if (isNativeAndroid) {
+      const status = await getNativeContactsPermissionStatus();
+      if (!status.granted) {
+        setPermissionGranted(false);
+        setPermissionDenied(status.state === 'denied');
+        await handleEnableContactsPermission();
+        return;
+      }
+      await syncNativeDeviceContacts(true);
+      return;
+    }
+
     const nav = navigator as ContactsPickerNavigator;
     if (nav.contacts && typeof nav.contacts.select === 'function') {
       try {
@@ -823,17 +996,30 @@ export function PhoneContactsPanel({
               </p>
               <p className="mt-1 text-xs text-slate-600 leading-relaxed">
                 {bn
-                  ? 'পারমিশন দিলে আপনার ফোনে সেভ থাকা ভেরিফাইড অ্যাকাউন্টগুলো সাথে সাথে ম্যাচ হবে।'
-                  : 'Match your saved phonebook numbers with verified imo alpha accounts.'}
+                  ? 'পারমিশন দিলে আপনার ফোনে সেভ থাকা সব নম্বর কন্টাক্ট লিস্টে দেখাবে এবং ভেরিফাইড অ্যাকাউন্টগুলো ম্যাচ হবে।'
+                  : 'Allow access to display your saved phonebook numbers and match verified imo alpha accounts.'}
               </p>
-              <button
-                type="button"
-                onClick={() => void handleEnableContactsPermission()}
-                className="mt-3 min-h-[38px] px-4 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Users className="w-4 h-4" />
-                <span>{bn ? 'পারমিশন চালু করুন' : 'Allow Contacts Access'}</span>
-              </button>
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleEnableContactsPermission()}
+                  className="min-h-[38px] px-4 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Users className="w-4 h-4" />
+                  <span>{bn ? 'পারমিশন চালু করুন' : 'Allow Contacts Access'}</span>
+                </button>
+                {isNativeAndroid && permissionDenied && (
+                  <button
+                    type="button"
+                    onClick={() => void handleOpenSettings()}
+                    className="min-h-[38px] px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Settings className="w-4 h-4" />
+                    <span>{bn ? 'সেটিংস খুলুন' : 'Open Settings'}</span>
+                  </button>
+                )}
+              </div>
+              {notice && <p className="mt-2.5 text-[11px] text-rose-600">{notice}</p>}
             </div>
           </div>
         ) : (
@@ -841,7 +1027,9 @@ export function PhoneContactsPanel({
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-                {bn ? `ফোনবুক (${registeredCount} রেজিস্ট্রার্ড)` : `Phonebook (${registeredCount} on imo)`}
+                {bn
+                  ? `ফোনবুক (${phoneBook.length}টি নম্বর · ${registeredCount} imo-তে)`
+                  : `Phonebook (${phoneBook.length} saved · ${registeredCount} on imo)`}
               </span>
               <div className="flex items-center gap-1.5">
                 <button

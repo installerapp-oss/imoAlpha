@@ -902,7 +902,7 @@ export async function sendMessageAtomic(params: {
     (/^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/.test(mediaUrl) ||
       /^https:\/\//i.test(mediaUrl))
   ) {
-    msgPayload.mediaUrl = mediaUrl.slice(0, 500);
+    msgPayload.mediaUrl = mediaUrl.slice(0, 1000);
   }
   if (typeof mediaDuration === 'number' && Number.isFinite(mediaDuration)) {
     msgPayload.mediaDuration = Math.max(0, Math.min(86400, Math.round(mediaDuration)));

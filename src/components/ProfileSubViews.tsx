@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -54,6 +54,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import {
+  getNativeContactsPermissionStatus,
+  isNativeAndroidCapacitor,
+  openNativeAppSettings,
+  requestNativeContactsPermission,
+} from '../lib/capacitorScreenBridge';
 import type {
   AutoDownloadMode,
   DarkModePreference,
@@ -751,6 +757,45 @@ export function FunctionsScreen({
   tokens: ThemeTokens;
   onPatch: (p: Partial<UserSettings>) => void;
 }) {
+  const isNativeAndroid = isNativeAndroidCapacitor();
+  const [contactsStatus, setContactsStatus] = useState<'granted' | 'denied' | 'prompt'>('prompt');
+
+  useEffect(() => {
+    if (!isNativeAndroid) return;
+    let active = true;
+    const check = async () => {
+      const res = await getNativeContactsPermissionStatus();
+      if (!active) return;
+      setContactsStatus(res.granted ? 'granted' : res.state);
+    };
+    void check();
+    const onResume = () => {
+      if (document.visibilityState === 'visible') {
+        void check();
+      }
+    };
+    document.addEventListener('visibilitychange', onResume);
+    window.addEventListener('focus', onResume);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onResume);
+      window.removeEventListener('focus', onResume);
+    };
+  }, [isNativeAndroid]);
+
+  const handleContactsPermissionTap = async () => {
+    if (!isNativeAndroid) return;
+    if (contactsStatus === 'granted') {
+      await openNativeAppSettings();
+      return;
+    }
+    const res = await requestNativeContactsPermission();
+    setContactsStatus(res.granted ? 'granted' : res.state);
+    if (!res.granted) {
+      await openNativeAppSettings();
+    }
+  };
+
   return (
     <div className="p-4 space-y-4">
       <div className="space-y-1.5">
@@ -799,7 +844,7 @@ export function FunctionsScreen({
 
       <div className="space-y-1.5">
         <p className={`text-xs font-medium px-1 ${tokens.textMuted}`}>Contacts</p>
-        <div className={`${tokens.bgCard} rounded-2xl border ${tokens.borderSub}`}>
+        <div className={`${tokens.bgCard} rounded-2xl border ${tokens.borderSub} divide-y ${tokens.divideSub}`}>
           <SubToggleRow
             label="People you may know"
             description="Recommend contacts to each other"
@@ -807,6 +852,32 @@ export function FunctionsScreen({
             onToggle={() => onPatch({ peopleYouMayKnow: !settings.peopleYouMayKnow })}
             tokens={tokens}
           />
+          {isNativeAndroid && (
+            <button
+              type="button"
+              onClick={() => void handleContactsPermissionTap()}
+              className={`w-full px-4 py-3.5 flex items-center gap-3 text-left ${tokens.rowHover} cursor-pointer`}
+            >
+              <ShieldCheck
+                className={`w-4 h-4 shrink-0 ${contactsStatus === 'granted' ? 'text-emerald-500' : 'text-[#1E96FC]'}`}
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium">Phone Contacts Permission</p>
+                <p className={`text-[11px] ${tokens.textMuted}`}>
+                  {contactsStatus === 'granted'
+                    ? 'Allowed — phonebook numbers sync automatically'
+                    : 'Tap to allow Contacts access or open App Settings'}
+                </p>
+              </div>
+              <span
+                className={`text-[11px] font-semibold shrink-0 ${
+                  contactsStatus === 'granted' ? 'text-emerald-600' : 'text-[#1E96FC]'
+                }`}
+              >
+                {contactsStatus === 'granted' ? 'Allowed' : 'Allow'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
 

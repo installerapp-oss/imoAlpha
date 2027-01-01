@@ -348,7 +348,7 @@ function buildBootstrap(userId: string): BootstrapPayload | null {
 // Express App
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '36mb' }));
 
 // Health endpoint
 app.get('/api/health', (_req, res) => {
@@ -565,33 +565,110 @@ app.get('/api/messages/:peerId', (req, res) => {
   res.json({ messages });
 });
 
-// Safe image, voice, video, and document upload endpoint
+// Safe image, voice, video, APK, archive, and document upload endpoint
 const ALLOWED_MIME_EXT: Record<string, string> = {
   'image/jpeg': '.jpg',
+  'image/jpg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
   'image/gif': '.gif',
+  'image/bmp': '.bmp',
+  'image/avif': '.avif',
+  'image/heic': '.heic',
+  'image/heif': '.heif',
   'audio/webm': '.webm',
   'audio/ogg': '.ogg',
   'audio/mp4': '.m4a',
+  'audio/x-m4a': '.m4a',
   'audio/mpeg': '.mp3',
+  'audio/mp3': '.mp3',
   'audio/wav': '.wav',
+  'audio/x-wav': '.wav',
+  'audio/aac': '.aac',
+  'audio/flac': '.flac',
+  'audio/opus': '.opus',
   'video/mp4': '.mp4',
   'video/webm': '.webm',
   'video/quicktime': '.mov',
+  'video/x-matroska': '.mkv',
+  'video/x-msvideo': '.avi',
+  'video/3gpp': '.3gp',
+  'video/mp2t': '.ts',
   'application/pdf': '.pdf',
+  'application/vnd.android.package-archive': '.apk',
   'text/plain': '.txt',
   'text/csv': '.csv',
+  'text/markdown': '.md',
+  'application/rtf': '.rtf',
+  'application/epub+zip': '.epub',
   'application/zip': '.zip',
   'application/x-zip-compressed': '.zip',
+  'application/vnd.rar': '.rar',
+  'application/x-rar-compressed': '.rar',
+  'application/x-7z-compressed': '.7z',
   'application/msword': '.doc',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
   'application/vnd.ms-excel': '.xls',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
   'application/vnd.ms-powerpoint': '.ppt',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+  'application/vnd.oasis.opendocument.text': '.odt',
+  'application/vnd.oasis.opendocument.spreadsheet': '.ods',
+  'application/vnd.oasis.opendocument.presentation': '.odp',
   'application/json': '.json',
+  'application/xml': '.xml',
+  'text/xml': '.xml',
 };
+
+const ALLOWED_EXT_FALLBACK: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+  '.avif': 'image/avif',
+  '.heic': 'image/heic',
+  '.heif': 'image/heif',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+  '.opus': 'audio/opus',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.3gp': 'video/3gpp',
+  '.m4v': 'video/mp4',
+  '.ts': 'video/mp2t',
+  '.pdf': 'application/pdf',
+  '.apk': 'application/vnd.android.package-archive',
+  '.txt': 'text/plain',
+  '.csv': 'text/csv',
+  '.md': 'text/markdown',
+  '.rtf': 'application/rtf',
+  '.epub': 'application/epub+zip',
+  '.zip': 'application/zip',
+  '.rar': 'application/vnd.rar',
+  '.7z': 'application/x-7z-compressed',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.odt': 'application/vnd.oasis.opendocument.text',
+  '.ods': 'application/vnd.oasis.opendocument.spreadsheet',
+  '.odp': 'application/vnd.oasis.opendocument.presentation',
+  '.json': 'application/json',
+  '.xml': 'application/xml',
+};
+
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MB
 
 app.post('/api/upload', (req, res) => {
   const { dataUrl, fileName } = req.body ?? {};
@@ -599,20 +676,31 @@ app.post('/api/upload', (req, res) => {
     res.status(400).json({ error: 'Invalid upload payload' });
     return;
   }
-  const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+)(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
+  const match = dataUrl.match(/^data:([a-zA-Z0-9/+.-]+)?(?:;[^,]*)?;base64,([A-Za-z0-9+/=]+)$/);
   if (!match) {
     res.status(400).json({ error: 'Unsupported media format' });
     return;
   }
-  const mime = match[1].toLowerCase();
-  const ext = ALLOWED_MIME_EXT[mime];
+  let mime = (match[1] || 'application/octet-stream').toLowerCase();
+  let ext = ALLOWED_MIME_EXT[mime];
+
+  // Android WebView / browsers frequently send empty or application/octet-stream MIME for .apk, .pdf, .doc, .zip
+  if (!ext && (mime === 'application/octet-stream' || mime === 'application/x-www-form-urlencoded' || !match[1])) {
+    const rawExt = typeof fileName === 'string' ? path.extname(fileName).toLowerCase() : '';
+    const mappedMime = ALLOWED_EXT_FALLBACK[rawExt];
+    if (mappedMime) {
+      mime = mappedMime;
+      ext = rawExt;
+    }
+  }
+
   if (!ext) {
-    res.status(400).json({ error: `Media type ${mime} is not permitted` });
+    res.status(400).json({ error: `File type ${mime} is not permitted` });
     return;
   }
   const buffer = Buffer.from(match[2], 'base64');
-  if (buffer.length > 7 * 1024 * 1024) {
-    res.status(413).json({ error: 'File exceeds 7 MB limit' });
+  if (buffer.length > MAX_UPLOAD_BYTES) {
+    res.status(413).json({ error: 'File exceeds 25 MB limit for inline upload. Use stream upload instead.' });
     return;
   }
   const filename = `${crypto.randomBytes(12).toString('hex')}${ext}`;
@@ -630,6 +718,110 @@ app.post('/api/upload', (req, res) => {
   });
 });
 
+// Raw binary streaming upload endpoint — zero base64 overhead, no hard MB cap.
+// Returns a lightweight stream URL to store in Firebase instead of heavy binary chunks.
+app.post('/api/upload-stream', (req, res) => {
+  const rawHeaderName = String(req.headers['x-file-name'] || req.query.fileName || '');
+  let decodedName = rawHeaderName;
+  try {
+    decodedName = decodeURIComponent(rawHeaderName);
+  } catch {
+    decodedName = rawHeaderName;
+  }
+  const rawHeaderMime = String(req.headers['x-file-mime'] || req.headers['content-type'] || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+
+  const rawExt = path.extname(decodedName).toLowerCase();
+  let mime = rawHeaderMime;
+  let ext = ALLOWED_MIME_EXT[mime];
+
+  if (!ext && rawExt && ALLOWED_EXT_FALLBACK[rawExt]) {
+    ext = rawExt;
+    mime = ALLOWED_EXT_FALLBACK[rawExt];
+  } else if (ext && rawExt && ALLOWED_EXT_FALLBACK[rawExt] && (mime === 'application/octet-stream' || !mime)) {
+    ext = rawExt;
+    mime = ALLOWED_EXT_FALLBACK[rawExt];
+  }
+
+  if (!ext || !mime) {
+    res.status(400).json({ error: `File type ${rawExt || mime || 'unknown'} is not permitted` });
+    return;
+  }
+
+  const filename = `${crypto.randomBytes(12).toString('hex')}${ext}`;
+  const fullPath = path.join(UPLOADS_DIR, filename);
+  const safeOriginal = decodedName.trim()
+    ? path.basename(decodedName).replace(/[^\w.\-\u0980-\u09FF ]+/g, '_').slice(0, 120)
+    : `file${ext}`;
+
+  const writeStream = fs.createWriteStream(fullPath);
+  let totalBytes = 0;
+  let finished = false;
+
+  const cleanup = () => {
+    if (finished) return;
+    finished = true;
+    try {
+      writeStream.destroy();
+    } catch {
+      // ignore
+    }
+    try {
+      if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+    } catch {
+      // ignore
+    }
+  };
+
+  req.on('data', (chunk: Buffer) => {
+    totalBytes += chunk.length;
+  });
+
+  req.on('aborted', () => {
+    cleanup();
+  });
+
+  req.on('error', () => {
+    cleanup();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Upload stream interrupted' });
+    }
+  });
+
+  writeStream.on('error', () => {
+    cleanup();
+    if (!res.headersSent) {
+      res.status(500).json({ error: 'Failed to store uploaded stream' });
+    }
+  });
+
+  writeStream.on('finish', () => {
+    if (finished) return;
+    finished = true;
+    if (totalBytes <= 0) {
+      try {
+        if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
+      } catch {
+        // ignore
+      }
+      if (!res.headersSent) {
+        res.status(400).json({ error: 'Uploaded file is empty' });
+      }
+      return;
+    }
+    res.json({
+      url: `/api/uploads/${filename}`,
+      fileName: safeOriginal,
+      fileSize: totalBytes,
+      fileMime: mime,
+    });
+  });
+
+  req.pipe(writeStream);
+});
+
 app.get('/api/uploads/:filename', (req, res) => {
   const filename = path.basename(req.params.filename);
   if (!/^[a-f0-9]{24}\.[a-z0-9]+$/.test(filename)) {
@@ -641,9 +833,11 @@ app.get('/api/uploads/:filename', (req, res) => {
     res.status(404).json({ error: 'File not found' });
     return;
   }
-  if (/\.(pdf|txt|csv|zip|doc|docx|xls|xlsx|ppt|pptx|json)$/i.test(filename)) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (/\.(apk|pdf|txt|csv|md|rtf|epub|zip|rar|7z|doc|docx|xls|xlsx|ppt|pptx|odt|ods|odp|json|xml)$/i.test(filename)) {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
   }
   res.sendFile(fullPath);
 });

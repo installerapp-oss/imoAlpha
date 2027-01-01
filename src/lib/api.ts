@@ -95,6 +95,59 @@ export const api = {
     );
   },
 
+  uploadStream(
+    file: File,
+    mimeType?: string,
+    onProgress?: (percent: number) => void
+  ): Promise<{ url: string; fileName: string; fileSize: number; fileMime: string }> {
+    const origin = getBackendOrigin();
+    const endpoint = `${origin}/api/upload-stream`;
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', endpoint, true);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name || 'attachment'));
+      if (mimeType || file.type) {
+        xhr.setRequestHeader('X-File-Mime', (mimeType || file.type).split(';')[0].trim());
+      }
+      if (xhr.upload && onProgress) {
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            onProgress(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+          }
+        };
+      }
+      xhr.onload = () => {
+        let parsed: Record<string, unknown> = {};
+        try {
+          parsed = JSON.parse(xhr.responseText || '{}') as Record<string, unknown>;
+        } catch {
+          parsed = {};
+        }
+        if (xhr.status >= 200 && xhr.status < 300 && typeof parsed.url === 'string') {
+          onProgress?.(100);
+          resolve({
+            url: parsed.url,
+            fileName: typeof parsed.fileName === 'string' ? parsed.fileName : file.name,
+            fileSize: typeof parsed.fileSize === 'number' ? parsed.fileSize : file.size,
+            fileMime: typeof parsed.fileMime === 'string' ? parsed.fileMime : file.type,
+          });
+        } else {
+          reject(
+            new Error(
+              typeof parsed.error === 'string'
+                ? parsed.error
+                : `Stream upload failed (${xhr.status})`
+            )
+          );
+        }
+      };
+      xhr.onerror = () => reject(new Error('Stream upload server unreachable'));
+      xhr.ontimeout = () => reject(new Error('Stream upload timed out'));
+      xhr.send(file);
+    });
+  },
+
   fetchLinkPreview(url: string) {
     return jsonRequest<{
       preview: {

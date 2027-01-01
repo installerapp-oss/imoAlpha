@@ -759,6 +759,10 @@
     z-index: 80;
   }
 
+  .z-\[85\] {
+    z-index: 85;
+  }
+
   .row-span-2 {
     grid-row: span 2 / span 2;
   }
@@ -811,6 +815,10 @@
 
   .mx-auto {
     margin-inline: auto;
+  }
+
+  .my-1\.5 {
+    margin-block: calc(var(--spacing) * 1.5);
   }
 
   .my-2 {
@@ -1010,6 +1018,10 @@
 
   .h-4 {
     height: calc(var(--spacing) * 4);
+  }
+
+  .h-4\.5 {
+    height: calc(var(--spacing) * 4.5);
   }
 
   .h-5 {
@@ -1324,6 +1336,10 @@
     width: calc(var(--spacing) * 4);
   }
 
+  .w-4\.5 {
+    width: calc(var(--spacing) * 4.5);
+  }
+
   .w-5 {
     width: calc(var(--spacing) * 5);
   }
@@ -1556,6 +1572,10 @@
     max-width: 160px;
   }
 
+  .max-w-\[165px\] {
+    max-width: 165px;
+  }
+
   .max-w-\[170px\] {
     max-width: 170px;
   }
@@ -1674,14 +1694,6 @@
 
   .min-w-\[50px\] {
     min-width: 50px;
-  }
-
-  .min-w-\[200px\] {
-    min-width: 200px;
-  }
-
-  .min-w-\[205px\] {
-    min-width: 205px;
   }
 
   .min-w-\[210px\] {
@@ -2354,16 +2366,6 @@
     }
   }
 
-  .border-white\/20 {
-    border-color: #fff3;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .border-white\/20 {
-      border-color: color-mix(in oklab, var(--color-white) 20%, transparent);
-    }
-  }
-
   .border-white\/25 {
     border-color: #ffffff40;
   }
@@ -2740,6 +2742,10 @@
 
   .bg-emerald-500 {
     background-color: var(--color-emerald-500);
+  }
+
+  .bg-emerald-600 {
+    background-color: var(--color-emerald-600);
   }
 
   .bg-emerald-600\/90 {
@@ -4277,6 +4283,24 @@
     text-decoration-line: underline;
   }
 
+  .decoration-sky-400 {
+    -webkit-text-decoration-color: var(--color-sky-400);
+    -webkit-text-decoration-color: var(--color-sky-400);
+    text-decoration-color: var(--color-sky-400);
+  }
+
+  .decoration-white\/75 {
+    text-decoration-color: #ffffffbf;
+  }
+
+  @supports (color: color-mix(in lab, red, red)) {
+    .decoration-white\/75 {
+      -webkit-text-decoration-color: color-mix(in oklab, var(--color-white) 75%, transparent);
+      -webkit-text-decoration-color: color-mix(in oklab, var(--color-white) 75%, transparent);
+      text-decoration-color: color-mix(in oklab, var(--color-white) 75%, transparent);
+    }
+  }
+
   .underline-offset-2 {
     text-underline-offset: 2px;
   }
@@ -4775,6 +4799,16 @@
 
     .hover\:bg-sky-500:hover {
       background-color: var(--color-sky-500);
+    }
+
+    .hover\:bg-sky-700\/65:hover {
+      background-color: #0069a4a6;
+    }
+
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-sky-700\/65:hover {
+        background-color: color-mix(in oklab, var(--color-sky-700) 65%, transparent);
+      }
     }
 
     .hover\:bg-slate-50:hover {

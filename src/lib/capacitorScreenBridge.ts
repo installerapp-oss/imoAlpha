@@ -9,15 +9,41 @@ export interface NativeSharingState {
   roomCode: string;
 }
 
+export interface NativeContactItem {
+  id: string;
+  name: string;
+  phone: string;
+  digits: string;
+}
+
+export interface NativeContactsPermissionResult {
+  granted: boolean;
+  state: 'granted' | 'denied' | 'prompt';
+}
+
 interface ScreenSharePlugin {
   setDeviceId(options: { deviceId: string }): Promise<{ deviceId: string }>;
   getOrCreateDeviceId(): Promise<{ deviceId: string }>;
   consumePendingCallAction(): Promise<{ action?: string; callId?: string }>;
-  consumePendingInboxOpen(): Promise<{ deviceId?: string }>;
+  consumePendingInboxOpen(): Promise<{ deviceId?: string; peerId?: string }>;
+  showLocalMessageNotification(options: {
+    title: string;
+    body: string;
+    peerId?: string;
+  }): Promise<void>;
   getSharingState(): Promise<NativeSharingState>;
   setMicMuted(options: { muted: boolean }): Promise<{ micMuted: boolean }>;
   ensureAudioPermission(): Promise<{ granted: boolean }>;
   ensureNotificationPermission(): Promise<{ granted: boolean }>;
+  getContactsPermissionStatus(): Promise<NativeContactsPermissionResult>;
+  requestContactsPermission(): Promise<NativeContactsPermissionResult>;
+  getDeviceContacts(): Promise<{ granted: boolean; contacts: NativeContactItem[] }>;
+  openAppSettings(): Promise<{ opened: boolean }>;
+  saveMediaFile(options: {
+    fileName: string;
+    mimeType: string;
+    base64Data: string;
+  }): Promise<{ saved: boolean; location?: string }>;
   syncSeenMessageIds(options: { messageIds: string[] }): Promise<void>;
   startScreenShare(options?: {
     mode?: NativeCallPhase;
@@ -42,7 +68,7 @@ interface ScreenSharePlugin {
   ): Promise<PluginListenerHandle>;
   addListener(
     eventName: 'nativeInboxOpen',
-    listenerFunc: (data: { deviceId: string }) => void
+    listenerFunc: (data: { deviceId: string; peerId?: string }) => void
   ): Promise<PluginListenerHandle>;
 }
 
@@ -136,6 +162,123 @@ export async function subscribeNativeCallAction(
   return async () => {
     await handle.remove().catch(() => undefined);
   };
+}
+
+export async function ensureNativeNotificationPermission(): Promise<boolean> {
+  if (!isNativeAndroidCapacitor()) return true;
+  try {
+    const res = await ScreenShare.ensureNotificationPermission();
+    return Boolean(res?.granted);
+  } catch {
+    return false;
+  }
+}
+
+export async function getNativeContactsPermissionStatus(): Promise<NativeContactsPermissionResult> {
+  if (!isNativeAndroidCapacitor()) return { granted: false, state: 'prompt' };
+  try {
+    const res = await ScreenShare.getContactsPermissionStatus();
+    return {
+      granted: Boolean(res?.granted),
+      state: res?.state === 'granted' ? 'granted' : res?.state === 'denied' ? 'denied' : 'prompt',
+    };
+  } catch {
+    return { granted: false, state: 'prompt' };
+  }
+}
+
+export async function requestNativeContactsPermission(): Promise<NativeContactsPermissionResult> {
+  if (!isNativeAndroidCapacitor()) return { granted: false, state: 'prompt' };
+  try {
+    const res = await ScreenShare.requestContactsPermission();
+    return {
+      granted: Boolean(res?.granted),
+      state: res?.state === 'granted' ? 'granted' : res?.state === 'denied' ? 'denied' : 'prompt',
+    };
+  } catch {
+    return { granted: false, state: 'denied' };
+  }
+}
+
+export async function readNativeDeviceContacts(): Promise<{
+  granted: boolean;
+  contacts: NativeContactItem[];
+}> {
+  if (!isNativeAndroidCapacitor()) return { granted: false, contacts: [] };
+  try {
+    const res = await ScreenShare.getDeviceContacts();
+    return {
+      granted: Boolean(res?.granted),
+      contacts: Array.isArray(res?.contacts) ? res.contacts : [],
+    };
+  } catch {
+    return { granted: false, contacts: [] };
+  }
+}
+
+export async function openNativeAppSettings(): Promise<boolean> {
+  if (!isNativeAndroidCapacitor()) return false;
+  try {
+    const res = await ScreenShare.openAppSettings();
+    return Boolean(res?.opened);
+  } catch {
+    return false;
+  }
+}
+
+export async function saveNativeMediaFile(options: {
+  fileName: string;
+  mimeType: string;
+  base64Data: string;
+}): Promise<{ saved: boolean; location?: string }> {
+  if (!isNativeAndroidCapacitor()) {
+    return { saved: false };
+  }
+  return ScreenShare.saveMediaFile(options);
+}
+
+export async function consumePendingNativeInboxOpen(): Promise<{
+  deviceId?: string;
+  peerId?: string;
+}> {
+  if (!isNativeAndroidCapacitor()) return {};
+  try {
+    return await ScreenShare.consumePendingInboxOpen();
+  } catch {
+    return {};
+  }
+}
+
+export async function subscribeNativeInboxOpen(
+  onOpen: (data: { deviceId: string; peerId?: string }) => void
+): Promise<() => Promise<void>> {
+  if (!isNativeAndroidCapacitor()) return async () => undefined;
+  const handle = await ScreenShare.addListener('nativeInboxOpen', onOpen);
+  return async () => {
+    await handle.remove().catch(() => undefined);
+  };
+}
+
+export async function syncNativeSeenMessageIds(messageIds: string[]): Promise<void> {
+  if (!isNativeAndroidCapacitor() || messageIds.length === 0) return;
+  try {
+    await ScreenShare.syncSeenMessageIds({ messageIds: messageIds.slice(-25) });
+  } catch {
+    // Ignore native sync error
+  }
+}
+
+export async function showNativeMessageNotification(options: {
+  title: string;
+  body: string;
+  peerId?: string;
+}): Promise<void> {
+  if (!isNativeAndroidCapacitor()) return;
+  try {
+    await ScreenShare.showLocalMessageNotification(options);
+  } catch {
+    // Ignore native notification error
+  }
 }
 
 export async function subscribeNativeSharingEvents(callbacks: {

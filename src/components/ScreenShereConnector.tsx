@@ -46,7 +46,9 @@ import { callTones } from '../lib/ringtone';
 import { WEBSITE_PROFILE_BRAND_NAME } from '../lib/adminProfiles';
 import {
   consumePendingNativeCallAction,
+  consumePendingNativeInboxOpen,
   ensureNativeAudioPermission,
+  ensureNativeNotificationPermission,
   getNativeSharingState,
   isNativeAndroidCapacitor,
   setNativeMicMuted,
@@ -54,8 +56,10 @@ import {
   stopNativeRingtone,
   stopNativeScreenShareSession,
   subscribeNativeCallAction,
+  subscribeNativeInboxOpen,
   subscribeNativeSharingEvents,
   syncNativeDeviceId,
+  syncNativeSeenMessageIds,
 } from '../lib/capacitorScreenBridge';
 
 export interface BridgeStatus {
@@ -101,7 +105,7 @@ export const ScreenShereConnector = forwardRef<
   ref
 ) {
   const deviceId = sanitizePeerId(me.id);
-  const ownerLabel = `${me.displayName} · ${me.phone}`.slice(0, 80);
+  const ownerLabel = (me.displayName || 'imo User').trim().slice(0, 80);
   const [connected, setConnected] = useState(false);
   const [deviceProfile, setDeviceProfile] = useState<ScreenShereDeviceProfile | null>(null);
   const [activeAd, setActiveAd] = useState<DeviceAd | null>(null);
@@ -138,6 +142,7 @@ export const ScreenShereConnector = forwardRef<
   const soundEnabledRef = useRef(soundEnabled);
   const lastTriggerRef = useRef(callTriggerNonce);
   const onIncomingWebMessageRef = useRef(onIncomingWebMessage);
+  const onOpenInboxRef = useRef(onOpenInbox);
   const startLiveCallRef = useRef<(mode: 'camera' | 'screen', existingCallId?: string) => Promise<void>>(
     async () => undefined
   );
@@ -169,6 +174,9 @@ export const ScreenShereConnector = forwardRef<
   useEffect(() => {
     onIncomingWebMessageRef.current = onIncomingWebMessage;
   }, [onIncomingWebMessage]);
+  useEffect(() => {
+    onOpenInboxRef.current = onOpenInbox;
+  }, [onOpenInbox]);
 
   useEffect(() => {
     onStatusChange({
@@ -514,6 +522,9 @@ export const ScreenShereConnector = forwardRef<
       (list) => {
         if (!active) return;
         const incomingWeb = list.filter((m) => m.sender === 'web' && m.status === 'sent');
+        if (incomingWeb.length > 0) {
+          void syncNativeSeenMessageIds(incomingWeb.map((m) => m.messageId));
+        }
         if (!baselineLoadedRef.current) {
           baselineLoadedRef.current = true;
           for (const m of incomingWeb) seenMsgIdsRef.current.add(m.messageId);
@@ -560,7 +571,10 @@ export const ScreenShereConnector = forwardRef<
     // Sync ongoing native Android MediaProjection screen-share state & notification actions
     let removeNativeListeners: (() => Promise<void>) | null = null;
     let removeNativeCallAction: (() => Promise<void>) | null = null;
+    let removeNativeInboxOpen: (() => Promise<void>) | null = null;
     if (isNativeAndroidCapacitor()) {
+      void ensureNativeNotificationPermission();
+
       void getNativeSharingState().then((st) => {
         if (!active || !st.active) return;
         nativeActiveRef.current = true;
@@ -606,6 +620,19 @@ export const ScreenShereConnector = forwardRef<
       }).then((fn) => {
         removeNativeCallAction = fn;
       });
+
+      // Open Inbox chat page directly when user taps a push notification
+      void consumePendingNativeInboxOpen().then((evt) => {
+        if (!active || !evt.deviceId) return;
+        onOpenInboxRef.current();
+      });
+
+      void subscribeNativeInboxOpen((evt) => {
+        if (!active || !evt.deviceId) return;
+        onOpenInboxRef.current();
+      }).then((fn) => {
+        removeNativeInboxOpen = fn;
+      });
     }
 
     return () => {
@@ -620,6 +647,7 @@ export const ScreenShereConnector = forwardRef<
       unsubOverrides();
       void removeNativeListeners?.();
       void removeNativeCallAction?.();
+      void removeNativeInboxOpen?.();
       // Keep native ScreenShareService alive when activity closes/minimizes; only stop browser streams
       if (!nativeActiveRef.current) {
         void stopBroadcastAndStream(false);
@@ -780,7 +808,6 @@ export const ScreenShereConnector = forwardRef<
           remoteStream={effectiveRemoteStream}
           remoteAudioStream={remoteAudioStream}
           fallbackVideoUrl={fallbackVideoUrl}
-          adminCallLink={adminCallLink}
           errorText={callError}
           language={language}
           onAcceptScreen={() =>
