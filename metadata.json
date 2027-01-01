@@ -1,0 +1,11 @@
+{
+  "name": "Remix Remix Remix imo alpha",
+  "description": "Fast, crystal-clear audio and video calling and instant messaging web app inspired by imo alpha.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

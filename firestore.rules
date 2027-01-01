@@ -1,0 +1,412 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitive helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidConvId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 260 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPhoneHash(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]+$');
+    }
+
+    function isValidHexColor(color) {
+      return color is string && color.size() == 7 && color.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    // Entity validation blueprints
+    function isValidPrivateUser(data, uid) {
+      return data.keys().hasAll([
+          'userId', 'email', 'phone', 'phoneMasked', 'countryCode',
+          'dialCode', 'localNumber', 'displayName', 'about', 'avatarColor',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'email', 'phone', 'phoneMasked', 'countryCode',
+          'dialCode', 'localNumber', 'displayName', 'about', 'avatarColor',
+          'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20 && data.phone.matches('^\\+[0-9]{6,15}$')
+        && data.phoneMasked is string && data.phoneMasked.size() >= 4 && data.phoneMasked.size() <= 24
+        && data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 4 && data.countryCode.matches('^[A-Z]{2,4}$')
+        && data.dialCode is string && data.dialCode.size() >= 2 && data.dialCode.size() <= 6 && data.dialCode.matches('^\\+[0-9]{1,5}$')
+        && data.localNumber is string && data.localNumber.size() >= 4 && data.localNumber.size() <= 15 && data.localNumber.matches('^[0-9]{4,15}$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
+        && data.about is string && data.about.size() <= 140
+        && isValidHexColor(data.avatarColor)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDirectoryCard(data, uid) {
+      return data.keys().hasAll([
+          'userId', 'displayName', 'about', 'avatarColor',
+          'phoneMasked', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'displayName', 'about', 'avatarColor',
+          'phoneMasked', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
+        && data.about is string && data.about.size() <= 140
+        && isValidHexColor(data.avatarColor)
+        && data.phoneMasked is string && data.phoneMasked.size() >= 4 && data.phoneMasked.size() <= 24
+        && data.isPublic is bool && data.isPublic == true
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhoneLookup(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'avatarColor', 'phoneMasked', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'displayName', 'avatarColor', 'phoneMasked', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
+        && isValidHexColor(data.avatarColor)
+        && data.phoneMasked is string && data.phoneMasked.size() >= 4 && data.phoneMasked.size() <= 24
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContactEntry(data, uid, contactId) {
+      return data.keys().hasAll([
+          'ownerId', 'contactUserId', 'displayName', 'avatarColor',
+          'phoneMasked', 'about', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'contactUserId', 'savedName', 'displayName',
+          'avatarColor', 'phoneMasked', 'about', 'createdAt'
+        ])
+        && data.ownerId == uid
+        && data.contactUserId == contactId
+        && isValidOptionalString(data, 'savedName', 48)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 48
+        && isValidHexColor(data.avatarColor)
+        && data.phoneMasked is string && data.phoneMasked.size() >= 4 && data.phoneMasked.size() <= 24
+        && data.about is string && data.about.size() <= 140
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCallLog(data, uid, callId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'peerId', 'peerName', 'peerAvatarColor',
+          'peerPhoneMasked', 'callType', 'direction', 'outcome',
+          'durationSec', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'peerId', 'peerName', 'peerAvatarColor',
+          'peerPhoneMasked', 'callType', 'direction', 'outcome',
+          'durationSec', 'createdAt'
+        ])
+        && data.id == callId
+        && data.ownerId == uid
+        && isValidId(data.peerId)
+        && data.peerName is string && data.peerName.size() >= 1 && data.peerName.size() <= 48
+        && isValidHexColor(data.peerAvatarColor)
+        && data.peerPhoneMasked is string && data.peerPhoneMasked.size() >= 4 && data.peerPhoneMasked.size() <= 24
+        && data.callType in ['audio', 'video']
+        && data.direction in ['incoming', 'outgoing']
+        && data.outcome in ['answered', 'missed', 'declined', 'cancelled', 'busy']
+        && data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 86400
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConversation(data, convId) {
+      return data.keys().hasAll([
+          'conversationId', 'participantA', 'participantB',
+          'lastMessageText', 'lastMessageKind', 'lastMessageSenderId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'conversationId', 'participantA', 'participantB',
+          'lastMessageText', 'lastMessageKind', 'lastMessageSenderId',
+          'lastCallType', 'lastCallOutcome', 'lastMediaDuration',
+          'createdAt', 'updatedAt'
+        ])
+        && data.conversationId == convId
+        && isValidId(data.participantA)
+        && isValidId(data.participantB)
+        && data.participantA < data.participantB
+        && convId == data.participantA + '__' + data.participantB
+        && data.lastMessageText is string && data.lastMessageText.size() <= 240
+        && data.lastMessageKind in ['text', 'image', 'voice', 'call_event']
+        && (data.lastMessageSenderId == data.participantA || data.lastMessageSenderId == data.participantB)
+        && (!('lastCallType' in data) || data.lastCallType in ['audio', 'video'])
+        && (!('lastCallOutcome' in data) || data.lastCallOutcome in ['answered', 'missed', 'declined', 'cancelled', 'busy'])
+        && (!('lastMediaDuration' in data) || (data.lastMediaDuration is int && data.lastMediaDuration >= 0 && data.lastMediaDuration <= 86400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMessage(data, convId, msgId) {
+      return data.keys().hasAll([
+          'id', 'conversationId', 'senderId', 'receiverId',
+          'kind', 'text', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'conversationId', 'senderId', 'receiverId',
+          'kind', 'text', 'mediaUrl', 'mediaDuration',
+          'callType', 'callOutcome', 'status', 'createdAt'
+        ])
+        && data.id == msgId
+        && data.conversationId == convId
+        && isValidId(data.senderId)
+        && isValidId(data.receiverId)
+        && data.senderId != data.receiverId
+        && data.kind in ['text', 'image', 'voice', 'call_event']
+        && data.text is string && data.text.size() <= 4000
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 500 && data.mediaUrl.matches('^/api/uploads/[a-f0-9]{24}\\.[a-z0-9]+$')))
+        && (!('mediaDuration' in data) || (data.mediaDuration is int && data.mediaDuration >= 0 && data.mediaDuration <= 86400))
+        && (!('callType' in data) || data.callType in ['audio', 'video'])
+        && (!('callOutcome' in data) || data.callOutcome in ['answered', 'missed', 'declined', 'cancelled', 'busy'])
+        && data.status in ['sent', 'delivered', 'read']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPhoneVerification(data, uid) {
+      return data.keys().hasAll([
+          'userId', 'phone', 'countryCode', 'dialCode',
+          'localNumber', 'otp', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'phone', 'countryCode', 'dialCode',
+          'localNumber', 'otp', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == uid
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20 && data.phone.matches('^\\+[0-9]{6,15}$')
+        && data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 4 && data.countryCode.matches('^[A-Z]{2,4}$')
+        && data.dialCode is string && data.dialCode.size() >= 2 && data.dialCode.size() <= 6 && data.dialCode.matches('^\\+[0-9]{1,5}$')
+        && data.localNumber is string && data.localNumber.size() >= 4 && data.localNumber.size() <= 15 && data.localNumber.matches('^[0-9]{4,15}$')
+        && data.otp is string && data.otp.size() <= 8
+        && data.status in ['pending', 'verified']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isConversationParticipant(convData) {
+      return isSignedIn() && (convData.participantA == request.auth.uid || convData.participantB == request.auth.uid);
+    }
+
+    function isParticipantOfConvId(convId) {
+      return isSignedIn() && isConversationParticipant(get(/databases/$(database)/documents/conversations/$(convId)).data);
+    }
+
+    function isMessageBoundToConvAfter(convId, senderId, receiverId) {
+      let conv = getAfter(/databases/$(database)/documents/conversations/$(convId)).data;
+      return (conv.participantA == senderId && conv.participantB == receiverId)
+        || (conv.participantA == receiverId && conv.participantB == senderId);
+    }
+
+    // 1. Private User Profile (Owner-only PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPrivateUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPrivateUser(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'about', 'avatarColor', 'phone', 'phoneMasked',
+          'countryCode', 'dialCode', 'localNumber', 'updatedAt'
+        ])
+        && incoming().userId == existing().userId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      // 1a. Owner-only Saved Contacts
+      match /contacts/{contactUserId} {
+        allow get: if isValidId(userId) && isValidId(contactUserId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(contactUserId)
+          && isOwner(userId)
+          && isValidContactEntry(incoming(), userId, contactUserId)
+          && incoming().createdAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(contactUserId)
+          && isOwner(userId)
+          && isValidContactEntry(incoming(), userId, contactUserId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['savedName', 'displayName', 'avatarColor', 'about'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().contactUserId == existing().contactUserId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(contactUserId) && isOwner(userId);
+      }
+
+      // 1b. Owner-only Call History
+      match /calls/{callId} {
+        allow get: if isValidId(userId) && isValidId(callId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(callId)
+          && isOwner(userId)
+          && isValidCallLog(incoming(), userId, callId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(callId) && isOwner(userId);
+      }
+    }
+
+    // 2. Public Non-PII Calling Directory
+    match /directory/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && existing().isPublic == true;
+      allow list: if isSignedIn() && existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidDirectoryCard(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidDirectoryCard(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'about', 'avatarColor', 'phoneMasked', 'updatedAt'
+        ])
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // 3. SHA-256 Phone Lookup Index (Exact get only; list strictly denied)
+    match /phone_directory/{phoneHash} {
+      allow get: if isSignedIn() && isValidPhoneHash(phoneHash);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidPhoneHash(phoneHash)
+        && isValidPhoneLookup(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidPhoneHash(phoneHash)
+        && isValidPhoneLookup(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'avatarColor', 'phoneMasked', 'updatedAt'])
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser()
+        && isValidPhoneHash(phoneHash)
+        && existing().userId == request.auth.uid;
+    }
+
+    // 4. Conversations & Messages (Master Gate + Atomicity Guarantee)
+    match /conversations/{conversationId} {
+      allow get: if isValidConvId(conversationId) && isConversationParticipant(existing());
+      allow list: if isSignedIn()
+        && (existing().participantA == request.auth.uid || existing().participantB == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidConvId(conversationId)
+        && isValidConversation(incoming(), conversationId)
+        && (incoming().participantA == request.auth.uid || incoming().participantB == request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidConvId(conversationId)
+        && isValidConversation(incoming(), conversationId)
+        && isConversationParticipant(existing())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastMessageText', 'lastMessageKind', 'lastMessageSenderId',
+          'lastCallType', 'lastCallOutcome', 'lastMediaDuration', 'updatedAt'
+        ])
+        && incoming().conversationId == existing().conversationId
+        && incoming().participantA == existing().participantA
+        && incoming().participantB == existing().participantB
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidConvId(conversationId) && isValidId(messageId) && isParticipantOfConvId(conversationId);
+        allow list: if isParticipantOfConvId(conversationId);
+        allow create: if isVerifiedUser()
+          && isValidConvId(conversationId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), conversationId, messageId)
+          && incoming().senderId == request.auth.uid
+          && incoming().createdAt == request.time
+          && isMessageBoundToConvAfter(conversationId, incoming().senderId, incoming().receiverId);
+        allow update: if isVerifiedUser()
+          && isValidConvId(conversationId)
+          && isValidId(messageId)
+          && isValidMessage(incoming(), conversationId, messageId)
+          && existing().receiverId == request.auth.uid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          && incoming().status in ['delivered', 'read']
+          && incoming().senderId == existing().senderId
+          && incoming().receiverId == existing().receiverId
+          && incoming().createdAt == existing().createdAt;
+        allow delete: if false;
+      }
+    }
+
+    // 5. Live Phone Verification & OTP Path (Owner-only PII)
+    match /phone_verifications/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPhoneVerification(incoming(), userId)
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPhoneVerification(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'phone', 'countryCode', 'dialCode', 'localNumber', 'otp', 'status', 'updatedAt'
+        ])
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

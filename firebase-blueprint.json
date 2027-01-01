@@ -1,0 +1,533 @@
+{
+  "entities": {
+    "PrivateUser": {
+      "title": "PrivateUser",
+      "description": "Owner-only user profile containing private phone number and Google account email.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^\\+[0-9]{6,15}$"
+        },
+        "phoneMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4,
+          "pattern": "^[A-Z]{2,4}$"
+        },
+        "dialCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 6,
+          "pattern": "^\\+[0-9]{1,5}$"
+        },
+        "localNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 15,
+          "pattern": "^[0-9]{4,15}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "avatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "phone",
+        "phoneMasked",
+        "countryCode",
+        "dialCode",
+        "localNumber",
+        "displayName",
+        "about",
+        "avatarColor",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DirectoryCard": {
+      "title": "DirectoryCard",
+      "description": "Public non-PII imo alpha calling card shown to signed-in users without exposing email or full phone number.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "avatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "phoneMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "about",
+        "avatarColor",
+        "phoneMasked",
+        "isPublic",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhoneLookup": {
+      "title": "PhoneLookup",
+      "description": "Non-enumerable lookup index keyed by SHA-256 hash of normalized phone digits to resolve a callee without exposing phone numbers.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "avatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "phoneMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "displayName", "avatarColor", "phoneMasked", "updatedAt"]
+    },
+    "ContactEntry": {
+      "title": "ContactEntry",
+      "description": "Saved contact record inside the owner's private subcollection.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactUserId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedName": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "avatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "phoneMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "contactUserId",
+        "displayName",
+        "avatarColor",
+        "phoneMasked",
+        "about",
+        "createdAt"
+      ]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "One-to-one chat thread between two fixed sorted user UIDs.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantA": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "participantB": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "lastMessageKind": {
+          "type": "string",
+          "enum": ["text", "image", "voice", "call_event"]
+        },
+        "lastMessageSenderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastCallType": {
+          "type": "string",
+          "enum": ["audio", "video"]
+        },
+        "lastCallOutcome": {
+          "type": "string",
+          "enum": ["answered", "missed", "declined", "cancelled", "busy"]
+        },
+        "lastMediaDuration": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "conversationId",
+        "participantA",
+        "participantB",
+        "lastMessageText",
+        "lastMessageKind",
+        "lastMessageSenderId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual chat message or call event inside a conversation subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "conversationId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 260,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["text", "image", "voice", "call_event"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "mediaDuration": {
+          "type": "integer"
+        },
+        "callType": {
+          "type": "string",
+          "enum": ["audio", "video"]
+        },
+        "callOutcome": {
+          "type": "string",
+          "enum": ["answered", "missed", "declined", "cancelled", "busy"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["sent", "delivered", "read"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "conversationId",
+        "senderId",
+        "receiverId",
+        "kind",
+        "text",
+        "status",
+        "createdAt"
+      ]
+    },
+    "CallLog": {
+      "title": "CallLog",
+      "description": "Personal call history entry stored under the user's private calls subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "peerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "peerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "peerAvatarColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "peerPhoneMasked": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "callType": {
+          "type": "string",
+          "enum": ["audio", "video"]
+        },
+        "direction": {
+          "type": "string",
+          "enum": ["incoming", "outgoing"]
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["answered", "missed", "declined", "cancelled", "busy"]
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "peerId",
+        "peerName",
+        "peerAvatarColor",
+        "peerPhoneMasked",
+        "callType",
+        "direction",
+        "outcome",
+        "durationSec",
+        "createdAt"
+      ]
+    },
+    "PhoneVerification": {
+      "title": "PhoneVerification",
+      "description": "Live phone verification session storing the submitted phone number and receiving the OTP code in real time.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 20,
+          "pattern": "^\\+[0-9]{6,15}$"
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4,
+          "pattern": "^[A-Z]{2,4}$"
+        },
+        "dialCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 6,
+          "pattern": "^\\+[0-9]{1,5}$"
+        },
+        "localNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 15,
+          "pattern": "^[0-9]{4,15}$"
+        },
+        "otp": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "verified"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "phone",
+        "countryCode",
+        "dialCode",
+        "localNumber",
+        "otp",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUser" },
+      "description": "Private owner-only profile holding Google email and full phone number."
+    },
+    "/users/{userId}/contacts/{contactUserId}": {
+      "schema": { "$ref": "#/entities/ContactEntry" },
+      "description": "Private saved contact list for the owner."
+    },
+    "/users/{userId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallLog" },
+      "description": "Private audio and video call history log for the owner."
+    },
+    "/directory/{userId}": {
+      "schema": { "$ref": "#/entities/DirectoryCard" },
+      "description": "Public non-PII calling cards for signed-in imo alpha users."
+    },
+    "/phone_directory/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneLookup" },
+      "description": "SHA-256 hash-keyed phone lookup documents (get only, no list enumeration)."
+    },
+    "/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "One-to-one conversation metadata between two participants."
+    },
+    "/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Messages and call event entries inside a conversation."
+    },
+    "/phone_verifications/{userId}": {
+      "schema": { "$ref": "#/entities/PhoneVerification" },
+      "description": "Owner-scoped live phone verification path where phone goes live and otp syncs back to the input field."
+    }
+  }
+}

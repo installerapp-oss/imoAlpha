@@ -1,0 +1,59 @@
+<svg width="512" height="512" viewBox="0 0 1000 1000" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="imo alpha icon">
+  <defs>
+    <linearGradient id="bubbleBlue" x1="505" y1="145" x2="505" y2="855" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#296BE8"/>
+      <stop offset="100%" stop-color="#1E56CC"/>
+    </linearGradient>
+    <linearGradient id="ribbonGreen" x1="540" y1="145" x2="875" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#33B052"/>
+      <stop offset="100%" stop-color="#279A43"/>
+    </linearGradient>
+    <clipPath id="bubbleClip">
+      <path d="M248 150H762C816.124 150 860 193.876 860 248V752C860 806.124 816.124 850 762 850H376C341 850 315 841 290 822L152 868C139 872 128 860 135 848L186 756C163 722 150 680 150 634V248C150 193.876 193.876 150 248 150Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Pure white full-bleed background -->
+  <rect width="1000" height="1000" fill="#FFFFFF"/>
+
+  <!-- Main royal blue speech bubble (crisp vector silhouette, no hazy fringe) -->
+  <path d="M248 150H762C816.124 150 860 193.876 860 248V752C860 806.124 816.124 850 762 850H376C341 850 315 841 290 822L152 868C139 872 128 860 135 848L186 756C163 722 150 680 150 634V248C150 193.876 193.876 150 248 150Z" fill="url(#bubbleBlue)"/>
+
+  <!-- Subtle diagonal ribbon shadow clipped neatly inside the bubble -->
+  <g clip-path="url(#bubbleClip)">
+    <polygon points="498,150 676,150 860,334 860,512" fill="#0A2866" opacity="0.22" transform="translate(-4, 10)"/>
+  </g>
+
+  <!-- Vibrant green diagonal "alpha" ribbon wrapping over the right edge -->
+  <polygon points="502,150 676,150 872,346 872,520" fill="url(#ribbonGreen)"/>
+  <polygon points="860,520 872,520 860,532" fill="#186E2C"/>
+
+  <!-- Crisp white "alpha" wordmark optically centered inside the green ribbon -->
+  <g transform="translate(724, 290) rotate(45)">
+    <text
+      x="0"
+      y="4"
+      text-anchor="middle"
+      dominant-baseline="central"
+      fill="#FFFFFF"
+      font-family="'Liberation Sans', 'DejaVu Sans', 'Helvetica Neue', Arial, sans-serif"
+      font-size="88"
+      font-weight="700"
+      letter-spacing="-1"
+    >alpha</text>
+  </g>
+
+  <!-- Bold geometric white "imo" wordmark (exact horizontal symmetry around x=505) -->
+  <g fill="#FFFFFF">
+    <!-- i dot -->
+    <rect x="254" y="384" width="46" height="46" rx="8"/>
+    <!-- i stem -->
+    <rect x="254" y="454" width="46" height="172" rx="6"/>
+
+    <!-- m (clean geometric double arch) -->
+    <path d="M330 454H374V479C385 460 403 450 424 450C446 450 462 460 470 478C480 459 499 450 521 450C548 450 558 470 558 518V626H514V527C514 503 505 492 489 492C473 492 466 503 466 527V626H422V527C422 503 414 492 398 492C382 492 374 503 374 527V626H330V454Z"/>
+
+    <!-- o (crisp heavy geometric oval ring) -->
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M670 450C721 450 756 488 756 540C756 592 721 630 670 630C619 630 584 592 584 540C584 488 619 450 670 450ZM670 492C643 492 628 512 628 540C628 568 643 588 670 588C697 588 712 568 712 540C712 512 697 492 670 492Z"/>
+  </g>
+</svg>

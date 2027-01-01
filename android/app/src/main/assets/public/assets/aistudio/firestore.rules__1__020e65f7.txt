@@ -1,0 +1,410 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidRoomId(id) {
+      return id is string && id.size() == 6 && id.matches('^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$');
+    }
+
+    function isValidPeerId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidScreenRoomCreate(data, roomId) {
+      return data.keys().hasAll(['roomCode', 'broadcasterId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomCode', 'broadcasterId', 'status', 'createdAt', 'updatedAt'])
+        && data.roomCode is string
+        && data.roomCode == roomId
+        && isValidRoomId(data.roomCode)
+        && isValidPeerId(data.broadcasterId)
+        && data.status is string
+        && data.status == 'live'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidScreenRoomUpdate(data, roomId) {
+      return data.keys().hasAll(['roomCode', 'broadcasterId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomCode', 'broadcasterId', 'status', 'createdAt', 'updatedAt'])
+        && data.roomCode == existing().roomCode
+        && data.roomCode == roomId
+        && data.broadcasterId == existing().broadcasterId
+        && data.createdAt == existing().createdAt
+        && data.status is string
+        && data.status in ['live', 'ended']
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidActiveBroadcast(data) {
+      return data.keys().hasAll(['roomId', 'broadcasterId', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'broadcasterId', 'status', 'updatedAt'])
+        && isValidRoomId(data.roomId)
+        && isValidPeerId(data.broadcasterId)
+        && data.status is string
+        && data.status in ['live', 'ended']
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidViewerCreate(data, roomId, viewerId) {
+      return data.keys().hasAll(['roomId', 'viewerId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'viewerId', 'status', 'createdAt', 'updatedAt'])
+        && data.roomId == roomId
+        && data.viewerId == viewerId
+        && isValidRoomId(data.roomId)
+        && isValidPeerId(data.viewerId)
+        && data.status == 'waiting'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidViewerUpdate(data, roomId, viewerId) {
+      return data.keys().hasAll(['roomId', 'viewerId', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['roomId', 'viewerId', 'status', 'offerSdp', 'answerSdp', 'createdAt', 'updatedAt'])
+        && data.roomId == existing().roomId
+        && data.roomId == roomId
+        && data.viewerId == existing().viewerId
+        && data.viewerId == viewerId
+        && data.createdAt == existing().createdAt
+        && data.status is string
+        && data.status in ['waiting', 'offered', 'connected', 'closed']
+        && (!('offerSdp' in data) || (data.offerSdp is string && data.offerSdp.size() > 0 && data.offerSdp.size() <= 65536))
+        && (!('answerSdp' in data) || (data.answerSdp is string && data.answerSdp.size() > 0 && data.answerSdp.size() <= 65536))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidIceCandidate(data, roomId, viewerId) {
+      return data.keys().hasAll(['roomId', 'viewerId', 'candidate', 'createdAt'])
+        && data.keys().hasOnly(['roomId', 'viewerId', 'candidate', 'sdpMid', 'sdpMLineIndex', 'createdAt'])
+        && data.roomId == roomId
+        && data.viewerId == viewerId
+        && isValidRoomId(data.roomId)
+        && isValidPeerId(data.viewerId)
+        && data.candidate is string
+        && data.candidate.size() >= 1
+        && data.candidate.size() <= 2048
+        && (!('sdpMid' in data) || (data.sdpMid is string && data.sdpMid.size() <= 64))
+        && (!('sdpMLineIndex' in data) || (data.sdpMLineIndex is number && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32))
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function isValidDeviceProfile(data, deviceId) {
+      return data.keys().hasAll(['deviceId', 'name', 'scope', 'callState', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['deviceId', 'name', 'scope', 'callState', 'activeRoomId', 'callId', 'isOnline', 'lastSeenAt', 'createdAt', 'updatedAt'])
+        && data.deviceId is string
+        && data.deviceId == deviceId
+        && isValidPeerId(data.deviceId)
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && data.scope is string
+        && data.scope == 'chatmeet'
+        && data.callState is string
+        && data.callState in ['idle', 'calling_web', 'ringing_device', 'live', 'declined', 'cancelled']
+        && (!('activeRoomId' in data) || (data.activeRoomId is string && data.activeRoomId.size() <= 6 && (data.activeRoomId == '' || isValidRoomId(data.activeRoomId))))
+        && (!('callId' in data) || (data.callId is string && data.callId.size() <= 64 && (data.callId == '' || isValidPeerId(data.callId))))
+        && (!('isOnline' in data) || data.isOnline is bool)
+        && (!('lastSeenAt' in data) || data.lastSeenAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProfileOverride(data, profileId) {
+      return data.keys().hasAll(['profileId', 'scope', 'name', 'updatedAt'])
+        && data.keys().hasOnly(['profileId', 'scope', 'name', 'caption', 'avatarUrl', 'avatarTelegramFileId', 'videoUrl', 'videoTelegramFileId', 'videoFileName', 'updatedAt'])
+        && data.profileId is string
+        && data.profileId == profileId
+        && isValidPeerId(data.profileId)
+        && data.scope is string
+        && data.scope == 'chatmeet'
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 80
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 160))
+        && (!('avatarUrl' in data) || (data.avatarUrl is string && data.avatarUrl.size() <= 260000))
+        && (!('avatarTelegramFileId' in data) || (data.avatarTelegramFileId is string && data.avatarTelegramFileId.size() <= 256))
+        && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 1024))
+        && (!('videoTelegramFileId' in data) || (data.videoTelegramFileId is string && data.videoTelegramFileId.size() <= 256))
+        && (!('videoFileName' in data) || (data.videoFileName is string && data.videoFileName.size() <= 255))
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDeviceAd(data, deviceId, adId) {
+      return data.keys().hasAll(['adId', 'deviceId', 'kind', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['adId', 'deviceId', 'targetProfileId', 'kind', 'title', 'mediaUrl', 'telegramFileId', 'inlineContent', 'clickUrl', 'active', 'createdAt', 'updatedAt'])
+        && data.adId is string
+        && data.adId == adId
+        && isValidPeerId(data.adId)
+        && data.deviceId is string
+        && data.deviceId == deviceId
+        && isValidPeerId(data.deviceId)
+        && (!('targetProfileId' in data) || (data.targetProfileId is string && data.targetProfileId.size() <= 64))
+        && data.kind is string
+        && data.kind in ['image', 'video', 'html']
+        && (!('title' in data) || (data.title is string && data.title.size() <= 120))
+        && (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1024))
+        && (!('telegramFileId' in data) || (data.telegramFileId is string && data.telegramFileId.size() <= 256))
+        && (!('inlineContent' in data) || (data.inlineContent is string && data.inlineContent.size() <= 360000))
+        && (!('clickUrl' in data) || (data.clickUrl is string && data.clickUrl.size() <= 512 && (data.clickUrl == '' || data.clickUrl.matches('^https?://.*'))))
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isRoomLive(roomId) {
+      return exists(/databases/$(database)/documents/screen_rooms/$(roomId))
+        && get(/databases/$(database)/documents/screen_rooms/$(roomId)).data.status == 'live';
+    }
+
+    function viewerExists(roomId, viewerId) {
+      return exists(/databases/$(database)/documents/screen_rooms/$(roomId)/viewers/$(viewerId));
+    }
+
+    match /screen_rooms/{roomId} {
+      allow get: if isValidRoomId(roomId);
+      allow list: if false;
+      allow create: if isValidRoomId(roomId) && isValidScreenRoomCreate(incoming(), roomId);
+      allow update: if isValidRoomId(roomId)
+        && existing().status != 'ended'
+        && isValidScreenRoomUpdate(incoming(), roomId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+
+      match /viewers/{viewerId} {
+        allow get: if isValidRoomId(roomId) && isValidPeerId(viewerId);
+        allow list: if isValidRoomId(roomId)
+          && resource.data.roomId == roomId;
+        allow create: if isValidRoomId(roomId)
+          && isValidPeerId(viewerId)
+          && isValidViewerCreate(incoming(), roomId, viewerId)
+          && isRoomLive(roomId);
+        allow update: if isValidRoomId(roomId)
+          && isValidPeerId(viewerId)
+          && existing().status != 'closed'
+          && isValidViewerUpdate(incoming(), roomId, viewerId)
+          && isRoomLive(roomId)
+          && (
+            (existing().status == 'waiting' && incoming().status == 'offered' && incoming().diff(existing()).affectedKeys().hasOnly(['offerSdp', 'status', 'updatedAt']))
+            || (existing().status == 'offered' && incoming().status == 'connected' && incoming().diff(existing()).affectedKeys().hasOnly(['answerSdp', 'status', 'updatedAt']))
+            || (incoming().status == 'closed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+        allow delete: if false;
+
+        match /offerCandidates/{candidateId} {
+          allow get: if isValidRoomId(roomId) && isValidPeerId(viewerId) && isValidPeerId(candidateId);
+          allow list: if isValidRoomId(roomId)
+            && isValidPeerId(viewerId)
+            && resource.data.viewerId == viewerId;
+          allow create: if isValidRoomId(roomId)
+            && isValidPeerId(viewerId)
+            && isValidPeerId(candidateId)
+            && isValidIceCandidate(incoming(), roomId, viewerId)
+            && isRoomLive(roomId)
+            && viewerExists(roomId, viewerId);
+          allow update, delete: if false;
+        }
+
+        match /answerCandidates/{candidateId} {
+          allow get: if isValidRoomId(roomId) && isValidPeerId(viewerId) && isValidPeerId(candidateId);
+          allow list: if isValidRoomId(roomId)
+            && isValidPeerId(viewerId)
+            && resource.data.viewerId == viewerId;
+          allow create: if isValidRoomId(roomId)
+            && isValidPeerId(viewerId)
+            && isValidPeerId(candidateId)
+            && isValidIceCandidate(incoming(), roomId, viewerId)
+            && isRoomLive(roomId)
+            && viewerExists(roomId, viewerId);
+          allow update, delete: if false;
+        }
+      }
+    }
+
+    function isValidCallSignal(data) {
+      return data.keys().hasAll(['callId', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['callId', 'status', 'updatedAt'])
+        && isValidPeerId(data.callId)
+        && data.status is string
+        && data.status in ['idle', 'ringing', 'accepted', 'declined', 'cancelled']
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDeviceMessage(data, deviceId, messageId) {
+      return data.keys().hasAll(['messageId', 'deviceId', 'sender', 'kind', 'status', 'chunkCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['messageId', 'deviceId', 'sender', 'kind', 'status', 'text', 'fileName', 'mimeType', 'fileSize', 'chunkCount', 'streamUrl', 'telegramFileId', 'container', 'createdAt', 'updatedAt'])
+        && data.messageId is string
+        && data.messageId == messageId
+        && isValidPeerId(data.messageId)
+        && data.deviceId is string
+        && data.deviceId == deviceId
+        && isValidPeerId(data.deviceId)
+        && data.sender is string
+        && data.sender in ['web', 'device']
+        && data.kind is string
+        && data.kind in ['text', 'image', 'video', 'audio', 'file']
+        && data.status is string
+        && data.status in ['uploading', 'sent']
+        && (!('text' in data) || (data.text is string && data.text.size() <= 4000))
+        && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 255))
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 128))
+        && (!('fileSize' in data) || (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 262144000))
+        && (!('streamUrl' in data) || (data.streamUrl is string && data.streamUrl.size() <= 1024))
+        && (!('telegramFileId' in data) || (data.telegramFileId is string && data.telegramFileId.size() <= 256))
+        && (!('container' in data) || (data.container is string && data.container in ['standard', 'mpegts']))
+        && data.chunkCount is int
+        && data.chunkCount >= 0
+        && data.chunkCount <= 80
+        && (data.kind != 'text' || ('text' in data && data.text.size() >= 1 && data.chunkCount == 0))
+        && (data.kind == 'text' || ('fileName' in data && data.fileName.size() >= 1 && 'mimeType' in data && data.mimeType.size() >= 1 && (data.chunkCount >= 1 || ('streamUrl' in data && data.streamUrl.size() >= 1))))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function isValidMediaChunk(data, messageId) {
+      return data.keys().hasAll(['messageId', 'chunkIndex', 'data', 'createdAt'])
+        && data.keys().hasOnly(['messageId', 'chunkIndex', 'data', 'createdAt'])
+        && data.messageId is string
+        && data.messageId == messageId
+        && isValidPeerId(data.messageId)
+        && data.chunkIndex is int
+        && data.chunkIndex >= 0
+        && data.chunkIndex < 80
+        && data.data is string
+        && data.data.size() >= 1
+        && data.data.size() <= 400000
+        && data.createdAt is timestamp
+        && data.createdAt == request.time;
+    }
+
+    function deviceExists(deviceId) {
+      return exists(/databases/$(database)/documents/devices/$(deviceId));
+    }
+
+    function deviceMessageExists(deviceId, messageId) {
+      return exists(/databases/$(database)/documents/devices/$(deviceId)/messages/$(messageId));
+    }
+
+    match /profile_overrides/{profileId} {
+      allow get: if isValidPeerId(profileId);
+      allow list: if resource.data.scope == 'chatmeet';
+      allow create, update: if isValidPeerId(profileId) && isValidProfileOverride(incoming(), profileId);
+      allow delete: if isValidPeerId(profileId);
+    }
+
+    match /devices/{deviceId} {
+      allow get: if isValidPeerId(deviceId);
+      allow list: if resource.data.scope == 'chatmeet';
+      allow create: if isValidPeerId(deviceId)
+        && isValidDeviceProfile(incoming(), deviceId)
+        && incoming().createdAt == request.time
+        && (!('lastSeenAt' in incoming()) || incoming().lastSeenAt == request.time);
+      allow update: if isValidPeerId(deviceId)
+        && isValidDeviceProfile(incoming(), deviceId)
+        && incoming().deviceId == existing().deviceId
+        && incoming().scope == existing().scope
+        && incoming().createdAt == existing().createdAt
+        && (!('lastSeenAt' in incoming().diff(existing()).affectedKeys()) || incoming().lastSeenAt == request.time)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'callState', 'activeRoomId', 'callId', 'isOnline', 'lastSeenAt', 'updatedAt']);
+      allow delete: if isValidPeerId(deviceId);
+
+      match /ads/{adId} {
+        allow get: if isValidPeerId(deviceId) && isValidPeerId(adId);
+        allow list: if isValidPeerId(deviceId) && resource.data.deviceId == deviceId;
+        allow create: if isValidPeerId(deviceId)
+          && isValidPeerId(adId)
+          && isValidDeviceAd(incoming(), deviceId, adId)
+          && incoming().createdAt == request.time
+          && deviceExists(deviceId);
+        allow update: if isValidPeerId(deviceId)
+          && isValidPeerId(adId)
+          && isValidDeviceAd(incoming(), deviceId, adId)
+          && incoming().adId == existing().adId
+          && incoming().deviceId == existing().deviceId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+          && deviceExists(deviceId);
+        allow delete: if isValidPeerId(deviceId) && isValidPeerId(adId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isValidPeerId(deviceId) && isValidPeerId(messageId);
+        allow list: if isValidPeerId(deviceId) && resource.data.deviceId == deviceId;
+        allow create: if isValidPeerId(deviceId)
+          && isValidPeerId(messageId)
+          && isValidDeviceMessage(incoming(), deviceId, messageId)
+          && incoming().createdAt == request.time
+          && deviceExists(deviceId);
+        allow update: if isValidPeerId(deviceId)
+          && isValidPeerId(messageId)
+          && existing().status == 'uploading'
+          && isValidDeviceMessage(incoming(), deviceId, messageId)
+          && incoming().status == 'sent'
+          && incoming().messageId == existing().messageId
+          && incoming().deviceId == existing().deviceId
+          && incoming().sender == existing().sender
+          && incoming().kind == existing().kind
+          && incoming().chunkCount == existing().chunkCount
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          && deviceExists(deviceId);
+        allow delete: if isValidPeerId(deviceId) && isValidPeerId(messageId);
+
+        match /chunks/{chunkId} {
+          allow get: if isValidPeerId(deviceId) && isValidPeerId(messageId) && isValidPeerId(chunkId);
+          allow list: if isValidPeerId(deviceId)
+            && isValidPeerId(messageId)
+            && resource.data.messageId == messageId;
+          allow create: if isValidPeerId(deviceId)
+            && isValidPeerId(messageId)
+            && isValidPeerId(chunkId)
+            && isValidMediaChunk(incoming(), messageId)
+            && deviceMessageExists(deviceId, messageId);
+          allow update: if false;
+          allow delete: if isValidPeerId(deviceId) && isValidPeerId(messageId) && isValidPeerId(chunkId);
+        }
+      }
+    }
+
+    match /active_broadcast/{docId} {
+      allow get: if docId == 'latest';
+      allow list: if false;
+      allow create, update: if docId == 'latest'
+        && isValidActiveBroadcast(incoming())
+        && exists(/databases/$(database)/documents/screen_rooms/$(incoming().roomId))
+        && get(/databases/$(database)/documents/screen_rooms/$(incoming().roomId)).data.broadcasterId == incoming().broadcasterId;
+      allow delete: if false;
+    }
+
+    match /call_signals/{docId} {
+      allow get: if docId == 'latest';
+      allow list: if false;
+      allow create, update: if docId == 'latest' && isValidCallSignal(incoming());
+      allow delete: if false;
+    }
+  }
+}
