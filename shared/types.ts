@@ -325,6 +325,12 @@ export type ClientWsMessage =
       toUserId: string;
     }
   | {
+      type: 'call:screen-room';
+      callId: string;
+      toUserId: string;
+      roomCode: string;
+    }
+  | {
       type: 'room:join';
       roomCode: string;
       callType: CallType;
@@ -358,6 +364,7 @@ export type ServerWsMessage =
       cameraOff: boolean;
     }
   | { type: 'call:switch-video'; callId: string; fromUserId: string }
+  | { type: 'call:screen-room'; callId: string; fromUserId: string; roomCode: string }
   | { type: 'call:log'; record: CallRecord }
   | { type: 'call:offline'; callId: string; toUserId: string; targetName?: string }
   | { type: 'room:waiting'; roomCode: string }

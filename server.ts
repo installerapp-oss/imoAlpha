@@ -1478,6 +1478,19 @@ wss.on('connection', (ws) => {
         break;
       }
 
+      case 'call:screen-room': {
+        const cleanRoom = String(msg.roomCode || '').trim().toUpperCase().slice(0, 12);
+        if (/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/.test(cleanRoom)) {
+          sendToUser(msg.toUserId, {
+            type: 'call:screen-room',
+            callId: msg.callId,
+            fromUserId: userId,
+            roomCode: cleanRoom,
+          });
+        }
+        break;
+      }
+
       case 'call:end': {
         const meta = activeCalls.get(msg.callId);
         if (meta) {

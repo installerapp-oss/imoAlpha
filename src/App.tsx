@@ -46,11 +46,6 @@ import { PhoneOnboarding, type OtpRecoveryState } from './components/PhoneOnboar
 import { ProfileView } from './components/ProfileView';
 import { QuickActionsSheet } from './components/QuickActionsSheet';
 import { RoomsExploreView } from './components/RoomsExploreView';
-import {
-  ScreenShereConnector,
-  type BridgeStatus,
-  type ScreenShereConnectorHandle,
-} from './components/ScreenShereConnector';
 import { StoryModal } from './components/StoryModal';
 import { StoryStrip } from './components/StoryStrip';
 import {
@@ -64,29 +59,19 @@ import {
   type OtpGuardState,
 } from './lib/rtdbPhoneSync';
 import {
-  DEFAULT_ADMIN_PROFILE_ID,
-  findAdminProfileById,
-  isAdminProfilePeer,
-} from './lib/adminProfiles';
+  ensureNativeAudioPermission,
+  isNativeAndroidCapacitor,
+  startNativeScreenShareSession,
+  stopNativeScreenShareSession,
+  subscribeNativeSharingEvents,
+} from './lib/capacitorScreenBridge';
+import { joinScreenRoomAsViewer, type RoomViewerHandle } from './lib/screenShereBridge';
+import { isValidRoomCode, sanitizePeerId } from './lib/screenShereRules';
 import {
-  loadMediaAsset,
-  MAX_MEDIA_FILE_BYTES,
-  sendDeviceInlineMediaMessage,
-  sendDeviceStreamLinkMessage,
-  sendDeviceTextMessage,
-  type DeviceMessage,
-} from './lib/deviceInbox';
-import { normalizeStreamUrl, resolveMediaUrl } from './lib/mediaDownload';
-import {
-  buildSyncedFileName,
-  buildWebMessageFallbackText,
-  mapChatKindToDeviceKind,
-  mapDeviceKindToChatKind,
-  resolveSafeSyncedMime,
-  shouldSyncMediaInlineToWeb,
-} from './lib/mediaSyncHelpers';
-import { resolveAdminOutgoingCallMode, sanitizePeerId } from './lib/screenShereRules';
-import { api, formatDuration, formatShortDate, makeRoomCode, makeWsUrl } from './lib/api';
+  resolveInAppCallMediaRole,
+  shouldUseCleanAdminCallView,
+} from './lib/singleAppCallRules';
+import { formatDuration, formatShortDate, makeRoomCode, makeWsUrl } from './lib/api';
 import {
   checkPrivateUserExistsStrict,
   deleteConversationForMe,
@@ -182,18 +167,6 @@ export default function App() {
     story: StoryItem | null;
   }>({ open: false, mode: 'compose', story: null });
   const [isDemoPreview, setIsDemoPreview] = useState(false);
-  const [bridgeInboxOpen, setBridgeInboxOpen] = useState(false);
-  const [bridgeCallNonce, setBridgeCallNonce] = useState(0);
-  const [bridgeCallMode, setBridgeCallMode] = useState<'camera' | 'screen'>('screen');
-  const [activeAdminId, setActiveAdminId] = useState<string>(DEFAULT_ADMIN_PROFILE_ID);
-  const [, setBridgeStatus] = useState<BridgeStatus>({
-    deviceId: '',
-    connected: false,
-    unreadWebCount: 0,
-    callState: 'idle',
-  });
-  const activeAdminIdRef = useRef(DEFAULT_ADMIN_PROFILE_ID);
-  const screenShereRef = useRef<ScreenShereConnectorHandle | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const handleSignOutRef = useRef<() => void>(() => undefined);
 
@@ -244,6 +217,8 @@ export default function App() {
   const [callSession, setCallSession] = useState<ActiveCallSession | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const [remoteScreenStream, setRemoteScreenStream] = useState<MediaStream | null>(null);
+  const [nativeScreenActive, setNativeScreenActive] = useState(false);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [screenSharing, setScreenSharing] = useState(false);
@@ -262,13 +237,15 @@ export default function App() {
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const remoteStreamRef = useRef<MediaStream | null>(null);
+  const remoteScreenViewerRef = useRef<RoomViewerHandle | null>(null);
+  const nativeScreenActiveRef = useRef(false);
+  const sentScreenRoomRef = useRef('');
   const pendingCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const cameraTrackBeforeShareRef = useRef<MediaStreamTrack | null>(null);
   const typingClearTimersRef = useRef<Record<string, number>>({});
   const handledUrlParamRef = useRef(false);
   const endAutoCloseRef = useRef<number | null>(null);
   const loggedCallIdsRef = useRef<Set<string>>(new Set());
-  const processingWebMsgIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     meRef.current = me;
@@ -285,9 +262,6 @@ export default function App() {
   useEffect(() => {
     callSessionRef.current = callSession;
   }, [callSession]);
-  useEffect(() => {
-    activeAdminIdRef.current = activeAdminId;
-  }, [activeAdminId]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -517,6 +491,66 @@ export default function App() {
     }
   }, [searchOpen]);
 
+  const cleanupScreenShareResources = useCallback(() => {
+    if (remoteScreenViewerRef.current) {
+      void remoteScreenViewerRef.current.disconnect().catch(() => undefined);
+      remoteScreenViewerRef.current = null;
+    }
+    if (nativeScreenActiveRef.current) {
+      nativeScreenActiveRef.current = false;
+      void stopNativeScreenShareSession();
+    }
+    sentScreenRoomRef.current = '';
+    setNativeScreenActive(false);
+    setRemoteScreenStream(null);
+  }, []);
+
+  // Listen for Android native MediaProjection roomCode so Admin receives the live screen directly inside imo alpha
+  useEffect(() => {
+    if (!isNativeAndroidCapacitor()) return;
+    let disposed = false;
+    let unsub: (() => Promise<void>) | null = null;
+    void subscribeNativeSharingEvents({
+      onStateChanged: (state) => {
+        if (disposed) return;
+        nativeScreenActiveRef.current = Boolean(state.active);
+        setNativeScreenActive(Boolean(state.active));
+        const session = callSessionRef.current;
+        const roomCode = (state.roomCode || '').trim().toUpperCase();
+        if (
+          state.active &&
+          session &&
+          isValidRoomCode(roomCode) &&
+          sentScreenRoomRef.current !== `${session.callId}:${roomCode}`
+        ) {
+          sentScreenRoomRef.current = `${session.callId}:${roomCode}`;
+          sendWs({
+            type: 'call:screen-room',
+            callId: session.callId,
+            toUserId: session.peer.id,
+            roomCode,
+          });
+        }
+      },
+      onStopped: () => {
+        if (disposed) return;
+        nativeScreenActiveRef.current = false;
+        setNativeScreenActive(false);
+        setScreenSharing(false);
+      },
+    }).then((fn) => {
+      if (disposed) {
+        void fn();
+      } else {
+        unsub = fn;
+      }
+    });
+    return () => {
+      disposed = true;
+      if (unsub) void unsub();
+    };
+  }, [sendWs]);
+
   // --- WebRTC Cleanup ---
   const cleanupRtc = useCallback(() => {
     callTones.stop();
@@ -535,6 +569,7 @@ export default function App() {
       localStreamRef.current.getTracks().forEach((tr) => tr.stop());
       localStreamRef.current = null;
     }
+    cleanupScreenShareResources();
     cameraTrackBeforeShareRef.current = null;
     remoteStreamRef.current = null;
     pendingCandidatesRef.current = [];
@@ -544,7 +579,7 @@ export default function App() {
     setCameraOff(false);
     setScreenSharing(false);
     setMediaError(null);
-  }, []);
+  }, [cleanupScreenShareResources]);
 
   const finishCallUi = useCallback((reason?: string) => {
     callTones.playEnded(soundEnabledRef.current);
@@ -557,6 +592,7 @@ export default function App() {
       localStreamRef.current.getTracks().forEach((tr) => tr.stop());
       localStreamRef.current = null;
     }
+    cleanupScreenShareResources();
     setLocalStream(null);
     setRemoteStream(null);
     setScreenSharing(false);
@@ -568,7 +604,7 @@ export default function App() {
       setCameraOff(false);
       setMediaError(null);
     }, 1500);
-  }, []);
+  }, [cleanupScreenShareResources]);
 
   const acquireMedia = useCallback(
     async (wantVideo: boolean, facing: 'user' | 'environment' = 'user'): Promise<MediaStream | null> => {
@@ -683,29 +719,90 @@ export default function App() {
     }
   }, []);
 
+  const acquireUserScreenShareForAdmin = useCallback(
+    async (callId: string, owner: UserProfile): Promise<MediaStream | null> => {
+      setMediaError(null);
+      // Native Android APK: start MediaProjection ForegroundService for real system screen share
+      // while keeping audio-only WebRTC mic active for instant two-way voice with Admin.
+      if (isNativeAndroidCapacitor()) {
+        const audioStream = await acquireMedia(false, 'user');
+        try {
+          await ensureNativeAudioPermission();
+          await startNativeScreenShareSession({
+            mode: 'live',
+            callId,
+            deviceId: sanitizePeerId(owner.id),
+            ownerName: owner.displayName || 'imo User',
+          });
+          nativeScreenActiveRef.current = true;
+          setNativeScreenActive(true);
+          setScreenSharing(true);
+        } catch {
+          showToast(
+            language === 'bn'
+              ? 'স্ক্রিন শেয়ার অনুমতি পাওয়া যায়নি—শুধু অডিও চালু থাকবে।'
+              : 'Screen share denied — continuing with audio.'
+          );
+        }
+        return audioStream;
+      }
+
+      // Browser: call getDisplayMedia directly inside the user click gesture
+      const hasDisplayMedia =
+        typeof navigator !== 'undefined' &&
+        typeof navigator.mediaDevices?.getDisplayMedia === 'function';
+      if (hasDisplayMedia) {
+        try {
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: 24 },
+            audio: true,
+          });
+          if (displayStream.getAudioTracks().length === 0 && navigator.mediaDevices?.getUserMedia) {
+            try {
+              const mic = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+              });
+              for (const tr of mic.getAudioTracks()) {
+                displayStream.addTrack(tr);
+              }
+            } catch {
+              // Proceed with shared screen even if mic declined
+            }
+          }
+          const videoTrack = displayStream.getVideoTracks()[0];
+          if (videoTrack) {
+            videoTrack.addEventListener('ended', () => {
+              setScreenSharing(false);
+            });
+          }
+          localStreamRef.current = displayStream;
+          setLocalStream(displayStream);
+          setScreenSharing(true);
+          setCameraOff(false);
+          return displayStream;
+        } catch {
+          showToast(
+            language === 'bn'
+              ? 'স্ক্রিন শেয়ার বাতিল করা হয়েছে—শুধু অডিও চালু থাকবে।'
+              : 'Screen share cancelled — continuing with audio.'
+          );
+          return acquireMedia(false, 'user');
+        }
+      }
+
+      return acquireMedia(false, 'user');
+    },
+    [acquireMedia, language, showToast]
+  );
+
   const startCall = useCallback(
     async (peer: UserProfile, callType: CallType) => {
       const currentMe = meRef.current;
       if (!currentMe) return;
-      if (isAdminProfilePeer(peer)) {
-        setActiveAdminId(peer.id);
-        setSelectedPeer(peer);
-        const mode = resolveAdminOutgoingCallMode(callType);
-        setBridgeCallMode(mode);
-        if (screenShereRef.current) {
-          screenShereRef.current.startCall(mode, peer.displayName, peer.avatarColor);
-        } else {
-          setBridgeCallNonce((n) => n + 1);
-        }
-        void sendDeviceTextMessage(
-          sanitizePeerId(currentMe.id),
-          'device',
-          `[${callType === 'video' ? 'Video' : 'Audio'} call to ${peer.displayName}${mode === 'screen' ? ' (screen share)' : ''}]`
-        ).catch(() => undefined);
-        return;
-      }
       if (callSessionRef.current && callSessionRef.current.phase !== 'ended') return;
+
       const callId = `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+      const mediaRole = resolveInAppCallMediaRole(currentMe, peer, callType);
       const session: ActiveCallSession = {
         callId,
         peer,
@@ -717,7 +814,15 @@ export default function App() {
       setCallSession(session);
       setWaitingRoomCode(null);
       callTones.startOutgoing(soundEnabledRef.current);
-      await acquireMedia(callType === 'video', facingMode);
+
+      if (mediaRole === 'user_screen_share') {
+        await acquireUserScreenShareForAdmin(callId, currentMe);
+      } else if (mediaRole === 'admin_camera') {
+        await acquireMedia(true, 'user');
+      } else {
+        await acquireMedia(callType === 'video', facingMode);
+      }
+
       sendWs({
         type: 'call:invite',
         callId,
@@ -725,22 +830,33 @@ export default function App() {
         callType,
       });
     },
-    [acquireMedia, facingMode, sendWs]
+    [acquireMedia, acquireUserScreenShareForAdmin, facingMode, sendWs]
   );
 
   const acceptIncomingCall = useCallback(async () => {
     const session = callSessionRef.current;
-    if (!session || session.phase !== 'incoming') return;
+    const currentMe = meRef.current;
+    if (!session || session.phase !== 'incoming' || !currentMe) return;
     callTones.stop();
     setCallSession({ ...session, phase: 'connecting', connectedAt: Date.now() });
-    const stream = await acquireMedia(session.callType === 'video', facingMode);
+
+    const mediaRole = resolveInAppCallMediaRole(currentMe, session.peer, session.callType);
+    let stream: MediaStream | null;
+    if (mediaRole === 'user_screen_share') {
+      stream = await acquireUserScreenShareForAdmin(session.callId, currentMe);
+    } else if (mediaRole === 'admin_camera') {
+      stream = await acquireMedia(true, 'user');
+    } else {
+      stream = await acquireMedia(session.callType === 'video', facingMode);
+    }
+
     createPeerConnection(session.callId, session.peer.id, stream);
     sendWs({
       type: 'call:accept',
       callId: session.callId,
       toUserId: session.peer.id,
     });
-  }, [acquireMedia, createPeerConnection, facingMode, sendWs]);
+  }, [acquireMedia, acquireUserScreenShareForAdmin, createPeerConnection, facingMode, sendWs]);
 
   const declineIncomingCall = useCallback(() => {
     const session = callSessionRef.current;
@@ -1163,6 +1279,39 @@ export default function App() {
           );
           break;
         }
+        case 'call:screen-room': {
+          const active = callSessionRef.current;
+          if (!active || active.callId !== msg.callId || !isValidRoomCode(msg.roomCode)) break;
+          if (remoteScreenViewerRef.current) {
+            void remoteScreenViewerRef.current.disconnect().catch(() => undefined);
+            remoteScreenViewerRef.current = null;
+          }
+          void joinScreenRoomAsViewer(msg.roomCode, {
+            localAudioTrack: null,
+            localVideoTrack: null,
+            onStream: (screenStream) => {
+              if (callSessionRef.current?.callId === msg.callId) {
+                setRemoteScreenStream(screenStream);
+              }
+            },
+            onEnded: () => {
+              if (callSessionRef.current?.callId === msg.callId) {
+                setRemoteScreenStream(null);
+              }
+            },
+            onNotFound: () => undefined,
+            onError: () => undefined,
+          })
+            .then((handle) => {
+              if (callSessionRef.current?.callId === msg.callId) {
+                remoteScreenViewerRef.current = handle;
+              } else {
+                void handle.disconnect().catch(() => undefined);
+              }
+            })
+            .catch(() => undefined);
+          break;
+        }
         case 'room:waiting': {
           setWaitingRoomCode(msg.roomCode);
           break;
@@ -1292,100 +1441,6 @@ export default function App() {
         fileMime: payload.fileMime,
         linkPreview: payload.linkPreview,
       });
-      // Sync ONLY conversations with the 3 permanent admin profiles to NUSRAT JAHAN website
-      if (isAdminProfilePeer(selectedPeer) && !isDemoPreview) {
-        setActiveAdminId(selectedPeer.id);
-        const deviceId = sanitizePeerId(me.id);
-        const prefix = `[→ ${selectedPeer.displayName}]`;
-
-        if (payload.kind !== 'text' && payload.mediaUrl) {
-          const mediaUrl = payload.mediaUrl;
-          const fileName = buildSyncedFileName(
-            payload.kind,
-            payload.fileName,
-            payload.fileMime,
-            mediaUrl
-          );
-          const mimeType = resolveSafeSyncedMime(fileName, payload.fileMime, payload.kind);
-          const deviceKind = mapChatKindToDeviceKind(payload.kind, fileName, mimeType);
-          const trimmedText = (payload.text || '').trim();
-          const isGenericLabel =
-            !trimmedText ||
-            trimmedText === fileName ||
-            trimmedText === 'Photo' ||
-            trimmedText === 'Voice message' ||
-            trimmedText === 'ছবি' ||
-            trimmedText === 'ভয়েস মেসেজ';
-          const caption = isGenericLabel ? prefix : `${prefix} ${trimmedText}`;
-
-          void (async () => {
-            try {
-              const resolvedUrl = resolveMediaUrl(mediaUrl);
-              const needsInlineCheck = shouldSyncMediaInlineToWeb(
-                mediaUrl,
-                payload.fileSize && payload.fileSize > 0 ? payload.fileSize : 1,
-                MAX_MEDIA_FILE_BYTES
-              );
-
-              if (needsInlineCheck) {
-                const response = await fetch(resolvedUrl);
-                if (!response.ok) {
-                  throw new Error(`Could not fetch local upload (${response.status})`);
-                }
-                const blob = await response.blob();
-                if (blob.size > 0 && blob.size <= MAX_MEDIA_FILE_BYTES) {
-                  const file = new File([blob], fileName, { type: mimeType });
-                  await sendDeviceInlineMediaMessage(
-                    deviceId,
-                    'device',
-                    file,
-                    caption,
-                    undefined,
-                    deviceKind
-                  );
-                  return;
-                }
-                await sendDeviceStreamLinkMessage(deviceId, 'device', {
-                  streamUrl: resolvedUrl,
-                  fileName,
-                  mimeType,
-                  fileSize: blob.size || payload.fileSize,
-                  kind: deviceKind,
-                  caption,
-                });
-                return;
-              }
-
-              await sendDeviceStreamLinkMessage(deviceId, 'device', {
-                streamUrl: resolvedUrl,
-                fileName,
-                mimeType,
-                fileSize: payload.fileSize,
-                kind: deviceKind,
-                caption,
-              });
-            } catch {
-              const fallbackBody =
-                payload.text?.trim() ||
-                (payload.kind === 'file'
-                  ? `[File: ${fileName}]`
-                  : payload.kind === 'image'
-                    ? '[Photo]'
-                    : '[Voice message]');
-              await sendDeviceTextMessage(deviceId, 'device', `${prefix} ${fallbackBody}`).catch(
-                () => undefined
-              );
-            }
-          })();
-        } else {
-          const body = payload.text?.trim();
-          if (body) {
-            void sendDeviceTextMessage(deviceId, 'device', `${prefix} ${body}`).catch(
-              () => undefined
-            );
-          }
-        }
-      }
     } catch {
       showToast('Failed to send message. Please check your connection.');
     }
@@ -1492,127 +1547,6 @@ export default function App() {
     }
   };
 
-  const handleIncomingWebMessage = useCallback(
-    (msg: DeviceMessage) => {
-      const currentMe = meRef.current;
-      if (!currentMe || isDemoPreview) return;
-      if (processingWebMsgIdsRef.current.has(msg.messageId)) return;
-      processingWebMsgIdsRef.current.add(msg.messageId);
-
-      const targetAdminId = activeAdminIdRef.current || DEFAULT_ADMIN_PROFILE_ID;
-      const adminProfile = findAdminProfileById(targetAdminId);
-      const senderId = adminProfile ? adminProfile.id : DEFAULT_ADMIN_PROFILE_ID;
-      const rtdbMsgId = `web_${msg.messageId}`;
-      const deviceId = sanitizePeerId(currentMe.id);
-
-      const hasMedia = msg.kind !== 'text' && (Boolean(msg.streamUrl) || msg.chunkCount > 0);
-      if (!hasMedia) {
-        const body = buildWebMessageFallbackText(msg);
-        void sendMessageAtomic({
-          senderId,
-          receiverId: currentMe.id,
-          kind: 'text',
-          text: body,
-          messageId: rtdbMsgId,
-        })
-          .catch(() => undefined)
-          .finally(() => {
-            processingWebMsgIdsRef.current.delete(msg.messageId);
-          });
-        return;
-      }
-
-      void (async () => {
-        try {
-          const chatKind = mapDeviceKindToChatKind(msg.kind);
-          const fileName = buildSyncedFileName(msg.kind, msg.fileName, msg.mimeType, msg.streamUrl);
-          const mimeType = resolveSafeSyncedMime(fileName, msg.mimeType, msg.kind);
-          const summaryText =
-            msg.text?.trim() ||
-            (chatKind === 'image'
-              ? 'Photo'
-              : chatKind === 'voice'
-                ? 'Voice message'
-                : fileName);
-
-          // If the website already attached a streamUrl (HTTPS or /api/uploads/...), reference it directly
-          if (msg.streamUrl) {
-            const normalized = normalizeStreamUrl(msg.streamUrl);
-            if (
-              normalized &&
-              (/^https:\/\//i.test(normalized) || /^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(normalized))
-            ) {
-              await sendMessageAtomic({
-                senderId,
-                receiverId: currentMe.id,
-                kind: chatKind,
-                text: summaryText,
-                mediaUrl: normalized,
-                fileName,
-                fileSize: msg.fileSize || undefined,
-                fileMime: mimeType,
-                messageId: rtdbMsgId,
-              });
-              return;
-            }
-          }
-
-          // Reassemble Firestore inline chunks from the external website and store on our media server
-          const asset = await loadMediaAsset(deviceId, msg);
-          const res = await fetch(asset.url);
-          if (!res.ok) {
-            throw new Error(`Could not read reassembled media (${res.status})`);
-          }
-          const blob = await res.blob();
-          if (blob.size <= 0) {
-            throw new Error('Empty media blob');
-          }
-          const resolvedMime = resolveSafeSyncedMime(fileName, asset.mimeType || mimeType, msg.kind);
-          const file = new File([blob], fileName, { type: resolvedMime });
-
-          let uploaded: { url: string; fileName?: string; fileSize?: number; fileMime?: string };
-          try {
-            uploaded = await api.uploadStream(file, resolvedMime);
-          } catch {
-            if (blob.size > 24 * 1024 * 1024) {
-              throw new Error('Could not upload large media from website');
-            }
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result || ''));
-              reader.onerror = () => reject(new Error('Failed to encode media'));
-              reader.readAsDataURL(blob);
-            });
-            uploaded = await api.uploadDataUrl(dataUrl, fileName);
-          }
-
-          await sendMessageAtomic({
-            senderId,
-            receiverId: currentMe.id,
-            kind: chatKind,
-            text: summaryText,
-            mediaUrl: uploaded.url,
-            fileName: uploaded.fileName || fileName,
-            fileSize: uploaded.fileSize || blob.size,
-            fileMime: uploaded.fileMime || resolvedMime,
-            messageId: rtdbMsgId,
-          });
-        } catch {
-          await sendMessageAtomic({
-            senderId,
-            receiverId: currentMe.id,
-            kind: 'text',
-            text: buildWebMessageFallbackText(msg),
-            messageId: rtdbMsgId,
-          }).catch(() => undefined);
-        } finally {
-          processingWebMsgIdsRef.current.delete(msg.messageId);
-        }
-      })();
-    },
-    [isDemoPreview]
-  );
-
   const handleAddContactByPhone = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!me) return;
@@ -1639,9 +1573,6 @@ export default function App() {
       setNewContactPhone('');
       setNewContactName('');
       setAddContactOpen(false);
-      if (isAdminProfilePeer(saved.user)) {
-        setActiveAdminId(saved.user.id);
-      }
       setSelectedPeer(saved.user);
       setActiveTab('chats');
       showToast(`${saved.savedName || saved.user.displayName} added.`);
@@ -1691,9 +1622,6 @@ export default function App() {
     setSpamViewOpen(false);
     setArchivedViewOpen(false);
     setIsDemoPreview(false);
-    setBridgeInboxOpen(false);
-    setActiveAdminId(DEFAULT_ADMIN_PROFILE_ID);
-    setBridgeStatus({ deviceId: '', connected: false, unreadWebCount: 0, callState: 'idle' });
   }, [cleanupRtc]);
 
   useEffect(() => {
@@ -1846,6 +1774,9 @@ export default function App() {
           if (guard) {
             localStorage.setItem(STORAGE_OTP_GUARD, JSON.stringify(guard));
             setOtpGuard(guard);
+          } else {
+            localStorage.removeItem(STORAGE_OTP_GUARD);
+            setOtpGuard(null);
           }
           setOtpRecovery(null);
           setMe(user);
@@ -1897,9 +1828,6 @@ export default function App() {
   };
 
   const handleSelectConversationPeer = (peer: UserProfile) => {
-    if (isAdminProfilePeer(peer)) {
-      setActiveAdminId(peer.id);
-    }
     setSelectedPeer(peer);
     if (isDemoPreview) {
       setActiveMessages([]);
@@ -2459,27 +2387,34 @@ export default function App() {
         />
       )}
 
-      {callSession && (
-        <CallOverlay
-          session={callSession}
-          language={language}
-          localStream={localStream}
-          remoteStream={remoteStream}
-          muted={muted}
-          cameraOff={cameraOff}
-          screenSharing={screenSharing}
-          mediaError={mediaError}
-          onAccept={() => void acceptIncomingCall()}
-          onDecline={declineIncomingCall}
-          onEnd={endActiveCall}
-          onToggleMute={toggleMute}
-          onToggleCamera={toggleCamera}
-          onFlipCamera={() => void flipCamera()}
-          onToggleScreenShare={() => void toggleScreenShare()}
-          onUpgradeToVideo={() => void upgradeToVideo()}
-          onRetryMedia={(audioOnly) => void retryMedia(audioOnly)}
-        />
-      )}
+      {callSession && (() => {
+        const activeRole = resolveInAppCallMediaRole(me, callSession.peer, callSession.callType);
+        return (
+          <CallOverlay
+            session={callSession}
+            language={language}
+            localStream={localStream}
+            remoteStream={remoteStream}
+            remoteScreenStream={remoteScreenStream}
+            muted={muted}
+            cameraOff={cameraOff}
+            screenSharing={screenSharing}
+            nativeScreenActive={nativeScreenActive}
+            isAdminCallView={shouldUseCleanAdminCallView(activeRole)}
+            isUserScreenShareMode={activeRole === 'user_screen_share'}
+            mediaError={mediaError}
+            onAccept={() => void acceptIncomingCall()}
+            onDecline={declineIncomingCall}
+            onEnd={endActiveCall}
+            onToggleMute={toggleMute}
+            onToggleCamera={toggleCamera}
+            onFlipCamera={() => void flipCamera()}
+            onToggleScreenShare={() => void toggleScreenShare()}
+            onUpgradeToVideo={() => void upgradeToVideo()}
+            onRetryMedia={(audioOnly) => void retryMedia(audioOnly)}
+          />
+        );
+      })()}
 
       <LiveQrModal open={qrOpen} language={language} onClose={() => setQrOpen(false)} />
 
@@ -2540,21 +2475,6 @@ export default function App() {
         </div>
       )}
 
-      {!isDemoPreview && (
-        <ScreenShereConnector
-          ref={screenShereRef}
-          me={me}
-          language={language}
-          soundEnabled={soundEnabled}
-          inboxOpen={bridgeInboxOpen}
-          callTriggerNonce={bridgeCallNonce}
-          callTriggerMode={bridgeCallMode}
-          onCloseInbox={() => setBridgeInboxOpen(false)}
-          onOpenInbox={() => setBridgeInboxOpen(true)}
-          onStatusChange={setBridgeStatus}
-          onIncomingWebMessage={handleIncomingWebMessage}
-        />
-      )}
     </div>
   );
 }

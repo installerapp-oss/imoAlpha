@@ -12106,26 +12106,6 @@ var ExternalLink = createLucideIcon("external-link", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var FileAudio = createLucideIcon("file-audio", [
-	["path", {
-		d: "M17.5 22h.5a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3",
-		key: "rslqgf"
-	}],
-	["path", {
-		d: "M14 2v4a2 2 0 0 0 2 2h4",
-		key: "tnqrlb"
-	}],
-	["path", {
-		d: "M2 19a2 2 0 1 1 4 0v1a2 2 0 1 1-4 0v-4a6 6 0 0 1 12 0v4a2 2 0 1 1-4 0v-1a2 2 0 1 1 4 0",
-		key: "9f7x3i"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var FileText = createLucideIcon("file-text", [
 	["path", {
 		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
@@ -12148,63 +12128,6 @@ var FileText = createLucideIcon("file-text", [
 		key: "z1uh3a"
 	}]
 ]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Film = createLucideIcon("film", [
-	["rect", {
-		width: "18",
-		height: "18",
-		x: "3",
-		y: "3",
-		rx: "2",
-		key: "afitv7"
-	}],
-	["path", {
-		d: "M7 3v18",
-		key: "bbkbws"
-	}],
-	["path", {
-		d: "M3 7.5h4",
-		key: "zfgn84"
-	}],
-	["path", {
-		d: "M3 12h18",
-		key: "1i2n21"
-	}],
-	["path", {
-		d: "M3 16.5h4",
-		key: "1230mu"
-	}],
-	["path", {
-		d: "M17 3v18",
-		key: "in4fa5"
-	}],
-	["path", {
-		d: "M17 7.5h4",
-		key: "myr1c1"
-	}],
-	["path", {
-		d: "M17 16.5h4",
-		key: "go4c1d"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var File$1 = createLucideIcon("file", [["path", {
-	d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
-	key: "1rqfz7"
-}], ["path", {
-	d: "M14 2v4a2 2 0 0 0 2 2h4",
-	key: "tnqrlb"
-}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -12575,16 +12498,6 @@ var Link2 = createLucideIcon("link-2", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var LoaderCircle = createLucideIcon("loader-circle", [["path", {
-	d: "M21 12a9 9 0 1 1-6.219-8.56",
-	key: "13zald"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var Lock = createLucideIcon("lock", [["rect", {
 	width: "18",
 	height: "11",
@@ -12649,6 +12562,30 @@ var MapPin = createLucideIcon("map-pin", [["path", {
 	r: "3",
 	key: "ilqhr7"
 }]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Maximize2 = createLucideIcon("maximize-2", [
+	["path", {
+		d: "M15 3h6v6",
+		key: "1q9fwt"
+	}],
+	["path", {
+		d: "m21 3-7 7",
+		key: "1l2asr"
+	}],
+	["path", {
+		d: "m3 21 7-7",
+		key: "tjx5ai"
+	}],
+	["path", {
+		d: "M9 21H3v-6",
+		key: "wtvkvv"
+	}]
+]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -12767,6 +12704,30 @@ var Mic = createLucideIcon("mic", [
 		height: "13",
 		rx: "3",
 		key: "s6n7sd"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Minimize2 = createLucideIcon("minimize-2", [
+	["path", {
+		d: "m14 10 7-7",
+		key: "oa77jy"
+	}],
+	["path", {
+		d: "M20 10h-6V4",
+		key: "mjg0md"
+	}],
+	["path", {
+		d: "m3 21 7-7",
+		key: "tjx5ai"
+	}],
+	["path", {
+		d: "M4 14h6v6",
+		key: "rmj7iw"
 	}]
 ]);
 /**
@@ -13788,42 +13749,6 @@ var Video = createLucideIcon("video", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var WifiOff = createLucideIcon("wifi-off", [
-	["path", {
-		d: "M12 20h.01",
-		key: "zekei9"
-	}],
-	["path", {
-		d: "M8.5 16.429a5 5 0 0 1 7 0",
-		key: "1bycff"
-	}],
-	["path", {
-		d: "M5 12.859a10 10 0 0 1 5.17-2.69",
-		key: "1dl1wf"
-	}],
-	["path", {
-		d: "M19 12.859a10 10 0 0 0-2.007-1.523",
-		key: "4k23kn"
-	}],
-	["path", {
-		d: "M2 8.82a15 15 0 0 1 4.177-2.643",
-		key: "1grhjp"
-	}],
-	["path", {
-		d: "M22 8.82a15 15 0 0 0-11.288-3.764",
-		key: "z3jwby"
-	}],
-	["path", {
-		d: "m2 2 20 20",
-		key: "1ooewy"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
 var X$1 = createLucideIcon("x", [["path", {
 	d: "M18 6 6 18",
 	key: "1bl5f8"
@@ -14449,7 +14374,7 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/app/dist/esm/index.js
-var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-D_tDAq5n.js").then((m) => new m.AppWeb()), []) });
+var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-BVxwHl7H.js").then((m) => new m.AppWeb()), []) });
 // node_modules/@capacitor/status-bar/dist/esm/definitions.js
 var Style;
 (function(Style) {
@@ -14973,26 +14898,178 @@ var bn$1 = {
 function getTranslations(lang) {
 	return lang === "bn" ? bn$1 : en$1;
 }
+var JORDAN_DIAL_CODE = "+962";
+var PERMANENT_ADMIN_PROFILES = [
+	{
+		id: "admin_9621780102623",
+		localNumber: "01780102623",
+		coreDigits: "1780102623",
+		phone: "+9621780102623",
+		countryCode: "JO",
+		dialCode: JORDAN_DIAL_CODE,
+		displayName: "নুসরাত",
+		about: "NUSRAT JAHAN · Jordan",
+		avatarColor: "#1E96FC"
+	},
+	{
+		id: "admin_9621721815747",
+		localNumber: "01721815747",
+		coreDigits: "1721815747",
+		phone: "+9621721815747",
+		countryCode: "JO",
+		dialCode: JORDAN_DIAL_CODE,
+		displayName: "লাবনী",
+		about: "NUSRAT JAHAN · Jordan",
+		avatarColor: "#0D9488"
+	},
+	{
+		id: "admin_962175657239",
+		localNumber: "0175657239",
+		coreDigits: "175657239",
+		phone: "+962175657239",
+		countryCode: "JO",
+		dialCode: JORDAN_DIAL_CODE,
+		displayName: "ইসরাত জাহান",
+		about: "NUSRAT JAHAN · Jordan",
+		avatarColor: "#7C3AED"
+	}
+];
+PERMANENT_ADMIN_PROFILES[0].id;
+function stripPhoneDigits(raw) {
+	return raw.replace(/\D/g, "");
+}
+/**
+* Produces normalized lookup variants so phones stored with +962, +880,
+* leading 0, or raw local digits reliably match the same account.
+*/
+function buildPhoneLookupVariants(rawPhone) {
+	const digits = stripPhoneDigits(rawPhone);
+	if (digits.length < 6) return [];
+	const set = /* @__PURE__ */ new Set();
+	set.add(digits);
+	const noIntlPrefix = digits.startsWith("00") ? digits.slice(2) : digits;
+	set.add(noIntlPrefix);
+	let core = noIntlPrefix;
+	if (core.startsWith("962") && core.length > 9) core = core.slice(3);
+	else if (core.startsWith("880") && core.length > 10) core = core.slice(3);
+	while (core.startsWith("0") && core.length > 6) core = core.slice(1);
+	if (core.length >= 6) {
+		set.add(core);
+		set.add(`0${core}`);
+		set.add(`962${core}`);
+		set.add(`9620${core}`);
+		set.add(`880${core}`);
+		set.add(`8800${core}`);
+	}
+	return Array.from(set);
+}
+function findAdminProfileByPhone(rawPhone) {
+	const variants = new Set(buildPhoneLookupVariants(rawPhone));
+	if (variants.size === 0) return null;
+	for (const admin of PERMANENT_ADMIN_PROFILES) if (variants.has(admin.localNumber) || variants.has(admin.coreDigits) || variants.has(`962${admin.coreDigits}`) || variants.has(`880${admin.coreDigits}`)) return admin;
+	return null;
+}
+function findAdminProfileById(userId) {
+	if (!userId) return null;
+	return PERMANENT_ADMIN_PROFILES.find((a) => a.id === userId) ?? null;
+}
+function isAdminProfileUserId(userId) {
+	return Boolean(findAdminProfileById(userId));
+}
+function isAdminProfilePeer(peer) {
+	if (!peer) return false;
+	if (isAdminProfileUserId(peer.id)) return true;
+	if (peer.phone && findAdminProfileByPhone(peer.phone)) return true;
+	return false;
+}
+function toAdminUserProfile(def) {
+	const now = Date.now();
+	return {
+		id: def.id,
+		phone: def.phone,
+		countryCode: def.countryCode,
+		dialCode: def.dialCode,
+		localNumber: def.localNumber,
+		displayName: def.displayName,
+		about: def.about,
+		avatarColor: def.avatarColor,
+		createdAt: 17e11,
+		lastSeen: now,
+		online: true
+	};
+}
+// src/lib/singleAppCallRules.ts
+/**
+* Resolves whether a phone number entering the app logs into one of the 3
+* permanent Admin profiles or a regular verified phone account.
+*/
+function resolveLoginIdentity(rawPhone, phoneKey) {
+	const matchedAdmin = findAdminProfileByPhone(rawPhone);
+	if (matchedAdmin) return {
+		uid: matchedAdmin.id,
+		isAdmin: true,
+		matchedAdmin
+	};
+	return {
+		uid: `p_${phoneKey}`,
+		isAdmin: false,
+		matchedAdmin: null
+	};
+}
+/**
+* Determines media direction inside the unified single-app call engine:
+* - Normal user <-> Admin video call: user shares screen, admin sends front camera.
+* - Audio call: standard two-way voice.
+* - Normal user <-> normal user video call: standard two-way camera.
+*/
+function resolveInAppCallMediaRole(me, peer, callType) {
+	if (callType !== "video") return "audio";
+	const meIsAdmin = isAdminProfilePeer(me);
+	const peerIsAdmin = isAdminProfilePeer(peer);
+	if (!meIsAdmin && peerIsAdmin) return "user_screen_share";
+	if (meIsAdmin && !peerIsAdmin) return "admin_camera";
+	return "standard_video";
+}
+function shouldUseCleanAdminCallView(mediaRole) {
+	return mediaRole === "admin_camera";
+}
+function buildAdminIncomingScreenLabel(remoteScreenActive, language) {
+	if (remoteScreenActive) return "";
+	return language === "bn" ? "ব্যবহারকারীর স্ক্রিন শেয়ার সংযুক্ত হচ্ছে..." : "Connecting live screen share...";
+}
 // src/components/CallOverlay.tsx
-function CallOverlay({ session, language, localStream, remoteStream, muted, cameraOff, screenSharing, mediaError, onAccept, onDecline, onEnd, onToggleMute, onToggleCamera, onFlipCamera, onToggleScreenShare, onUpgradeToVideo, onRetryMedia }) {
+function CallOverlay({ session, language, localStream, remoteStream, remoteScreenStream = null, muted, cameraOff, screenSharing, nativeScreenActive = false, isAdminCallView = false, isUserScreenShareMode = false, mediaError, onAccept, onDecline, onEnd, onToggleMute, onToggleCamera, onFlipCamera, onToggleScreenShare, onUpgradeToVideo, onRetryMedia }) {
 	const t = getTranslations(language);
+	const rootRef = import_react.useRef(null);
 	const remoteVideoRef = import_react.useRef(null);
 	const remoteAudioRef = import_react.useRef(null);
 	const localVideoRef = import_react.useRef(null);
 	const [elapsedSec, setElapsedSec] = import_react.useState(0);
 	const [remoteSpeaking, setRemoteSpeaking] = import_react.useState(false);
+	const [isFullscreen, setIsFullscreen] = import_react.useState(false);
+	const [hidePip, setHidePip] = import_react.useState(false);
 	const isVideo = session.callType === "video";
-	const hasRemoteVideo = Boolean(remoteStream?.getVideoTracks().some((tr) => tr.enabled && tr.readyState === "live")) && !session.remoteCameraOff;
+	const hasRemoteScreenVideo = Boolean(remoteScreenStream?.getVideoTracks().some((tr) => tr.readyState === "live"));
+	const hasMainRemoteVideo = Boolean(remoteStream?.getVideoTracks().some((tr) => tr.enabled && tr.readyState === "live")) && !session.remoteCameraOff;
+	const effectiveRemoteVideoStream = isAdminCallView && hasRemoteScreenVideo ? remoteScreenStream : remoteStream;
+	const hasRemoteVideo = isAdminCallView ? hasRemoteScreenVideo || hasMainRemoteVideo : hasMainRemoteVideo;
+	const hasLocalVideo = Boolean(localStream?.getVideoTracks().some((tr) => tr.readyState === "live"));
 	import_react.useEffect(() => {
 		if (remoteVideoRef.current) {
-			remoteVideoRef.current.srcObject = remoteStream;
-			if (remoteStream) remoteVideoRef.current.play().catch(() => void 0);
+			remoteVideoRef.current.srcObject = effectiveRemoteVideoStream;
+			if (effectiveRemoteVideoStream) remoteVideoRef.current.play().catch(() => void 0);
 		}
+	}, [
+		effectiveRemoteVideoStream,
+		isVideo,
+		hasRemoteVideo
+	]);
+	import_react.useEffect(() => {
 		if (remoteAudioRef.current) {
 			remoteAudioRef.current.srcObject = remoteStream;
 			if (remoteStream) remoteAudioRef.current.play().catch(() => void 0);
 		}
-	}, [remoteStream, isVideo]);
+	}, [remoteStream]);
 	import_react.useEffect(() => {
 		if (localVideoRef.current) {
 			localVideoRef.current.srcObject = localStream;
@@ -15001,8 +15078,16 @@ function CallOverlay({ session, language, localStream, remoteStream, muted, came
 	}, [
 		localStream,
 		isVideo,
-		cameraOff
+		cameraOff,
+		hidePip
 	]);
+	import_react.useEffect(() => {
+		const onFsChange = () => {
+			setIsFullscreen(Boolean(document.fullscreenElement));
+		};
+		document.addEventListener("fullscreenchange", onFsChange);
+		return () => document.removeEventListener("fullscreenchange", onFsChange);
+	}, []);
 	import_react.useEffect(() => {
 		if (session.phase !== "connected" || !session.connectedAt) {
 			setElapsedSec(0);
@@ -15045,6 +15130,12 @@ function CallOverlay({ session, language, localStream, remoteStream, muted, came
 			if (ctx) ctx.close().catch(() => void 0);
 		};
 	}, [remoteStream]);
+	const toggleFullscreen = () => {
+		const el = rootRef.current;
+		if (!el) return;
+		if (document.fullscreenElement) document.exitFullscreen().catch(() => void 0);
+		else el.requestFullscreen?.().catch(() => void 0);
+	};
 	const statusLabel = (() => {
 		switch (session.phase) {
 			case "outgoing": return t.calling;
@@ -15056,54 +15147,82 @@ function CallOverlay({ session, language, localStream, remoteStream, muted, came
 		}
 	})();
 	const supportsScreenShare = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
+	const showCleanRemoteScreen = isAdminCallView && isVideo && session.phase === "connected" && hasRemoteVideo;
 	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "fixed inset-0 z-[70] bg-[#0B1628] text-white flex flex-col justify-between overflow-hidden select-none",
+		ref: rootRef,
+		className: "fixed inset-0 z-[70] bg-[#060B14] text-white flex flex-col justify-between overflow-hidden select-none",
 		children: [
 			/* @__PURE__ */ import_jsx_runtime.jsx("audio", {
 				ref: remoteAudioRef,
 				autoPlay: true,
 				playsInline: true
 			}),
-			isVideo && session.phase === "connected" && hasRemoteVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
+			isVideo && (session.phase === "connected" || session.phase === "connecting") && hasRemoteVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
 				ref: remoteVideoRef,
 				autoPlay: true,
 				playsInline: true,
-				className: "absolute inset-0 w-full h-full object-cover"
+				className: `absolute inset-0 w-full h-full ${isAdminCallView ? "object-contain bg-black" : "object-cover"}`
 			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "absolute inset-0",
 				style: { background: "radial-gradient(circle at 50% 35%, rgba(37,99,235,0.42) 0%, rgba(15,23,42,0.92) 58%, rgba(8,14,28,1) 100%)" }
 			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/70 via-black/30 to-transparent pointer-events-none" }),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" }),
+			!showCleanRemoteScreen && /* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-black/65 via-black/25 to-transparent pointer-events-none" }),
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/75 via-black/35 to-transparent pointer-events-none" }),
 			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
-				className: "relative z-10 px-5 sm:px-8 pt-6 sm:pt-8 flex items-start justify-between gap-4",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "relative z-10 px-4 sm:px-6 pt-5 sm:pt-6 flex items-center justify-between gap-3",
+				children: [showCleanRemoteScreen ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "inline-flex items-center gap-2 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur-sm",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "h-2 w-2 rounded-full bg-emerald-400" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "text-xs font-mono tabular-nums text-white/95",
+						children: statusLabel
+					})]
+				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "min-w-0",
 					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex items-center gap-2 text-xs text-sky-200/90 font-medium",
 						children: [isVideo ? /* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Phone, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: ["imo alpha · ", isVideo ? t.videoCall : t.audioCall] })]
 					}), session.phase === "connected" && isVideo && hasRemoteVideo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "mt-2",
+						className: "mt-1.5",
 						children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "text-xl font-semibold truncate",
+							className: "text-lg font-semibold truncate",
 							children: session.peer.displayName
 						}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-sm font-mono tabular-nums text-white/85",
+							className: "text-xs font-mono tabular-nums text-white/85",
 							children: statusLabel
 						})]
 					})]
 				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-col items-end gap-1.5",
-					children: [session.remoteMuted && session.phase === "connected" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 text-xs text-amber-200",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(MicOff, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: t.remoteMuted })]
-					}), isVideo && session.remoteCameraOff && session.phase === "connected" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 text-xs text-slate-200",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(VideoOff, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: t.remoteCameraOff })]
-					})]
+					className: "flex items-center gap-2",
+					children: [
+						isUserScreenShareMode && (screenSharing || nativeScreenActive) && session.phase !== "ended" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-600/85 text-[11px] font-medium text-white backdrop-blur-sm",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "স্ক্রিন শেয়ার চালু" : "Sharing screen" })]
+						}),
+						session.remoteMuted && session.phase === "connected" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 text-xs text-amber-200",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(MicOff, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "hidden sm:inline",
+								children: t.remoteMuted
+							})]
+						}),
+						isVideo && session.remoteCameraOff && !hasRemoteScreenVideo && session.phase === "connected" && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/50 text-xs text-slate-200",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(VideoOff, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "hidden sm:inline",
+								children: t.remoteCameraOff
+							})]
+						}),
+						showCleanRemoteScreen && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+							type: "button",
+							onClick: toggleFullscreen,
+							"aria-label": isFullscreen ? "Exit fullscreen" : "Fullscreen",
+							className: "w-9 h-9 rounded-full bg-black/45 hover:bg-black/65 text-white flex items-center justify-center backdrop-blur-sm cursor-pointer",
+							children: isFullscreen ? /* @__PURE__ */ import_jsx_runtime.jsx(Minimize2, { className: "w-4 h-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Maximize2, { className: "w-4 h-4" })
+						})
+					]
 				})]
 			}),
-			(!isVideo || session.phase !== "connected" || !hasRemoteVideo) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			(!isVideo || session.phase !== "connected" && session.phase !== "connecting" || !hasRemoteVideo) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center",
 				children: [
 					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
@@ -15122,25 +15241,44 @@ function CallOverlay({ session, language, localStream, remoteStream, muted, came
 						className: "mt-7 text-2xl sm:text-3xl font-semibold tracking-tight text-white",
 						children: session.peer.displayName
 					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					!isAdminCallView && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "mt-1.5 text-sm font-mono tabular-nums text-sky-200/80",
 						children: session.peer.phone
 					}),
 					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: `mt-4 text-base font-medium ${session.phase === "connected" ? "font-mono tabular-nums text-emerald-300" : "text-sky-100"}`,
 						children: statusLabel
+					}),
+					isAdminCallView && isVideo && session.phase === "connected" && !hasRemoteVideo && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "mt-2 text-xs text-sky-200/80",
+						children: buildAdminIncomingScreenLabel(hasRemoteVideo, language)
+					}),
+					isUserScreenShareMode && session.phase === "connected" && !hasRemoteVideo && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "mt-2 text-xs text-sky-200/80",
+						children: language === "bn" ? "আপনার স্ক্রিন অ্যাডমিনের সাথে শেয়ার হচ্ছে—অ্যাডমিনের ক্যামেরা চালু হলে এখানে দেখাবে।" : "Your screen is shared — Admin camera will appear here when live."
 					})
 				]
 			}),
-			isVideo && localStream && !cameraOff && session.phase !== "ended" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "absolute z-20 right-4 sm:right-7 bottom-32 sm:bottom-36 w-28 h-40 sm:w-36 sm:h-52 rounded-2xl overflow-hidden bg-slate-900 border-2 border-white/25 shadow-2xl",
+			isVideo && localStream && hasLocalVideo && !cameraOff && session.phase !== "ended" && !hidePip && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				onClick: () => {
+					if (showCleanRemoteScreen) setHidePip(true);
+				},
+				title: showCleanRemoteScreen ? language === "bn" ? "লুকাতে ট্যাপ করুন" : "Tap to hide" : void 0,
+				className: "absolute z-20 right-4 sm:right-6 bottom-28 sm:bottom-32 w-24 h-36 sm:w-32 sm:h-44 rounded-2xl overflow-hidden bg-slate-900 border-2 border-white/25 shadow-2xl cursor-pointer",
 				children: /* @__PURE__ */ import_jsx_runtime.jsx("video", {
 					ref: localVideoRef,
 					autoPlay: true,
 					playsInline: true,
 					muted: true,
-					className: `w-full h-full object-cover ${screenSharing ? "" : "-scale-x-100"}`
+					className: `w-full h-full object-cover ${screenSharing || isUserScreenShareMode ? "" : "-scale-x-100"}`
 				})
+			}),
+			showCleanRemoteScreen && isVideo && localStream && hasLocalVideo && !cameraOff && hidePip && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+				type: "button",
+				onClick: () => setHidePip(false),
+				className: "absolute z-20 right-4 bottom-28 rounded-full bg-black/55 hover:bg-black/75 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-sm cursor-pointer",
+				children: language === "bn" ? "ক্যামেরা দেখুন" : "Show camera"
 			}),
 			mediaError && session.phase !== "ended" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "relative z-30 mx-auto mb-3 max-w-sm w-[calc(100%-2rem)] p-4 rounded-2xl bg-slate-900/95 border border-amber-400/40 text-center shadow-2xl",
@@ -15212,38 +15350,38 @@ function CallOverlay({ session, language, localStream, remoteStream, muted, came
 						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: onToggleMute,
-							className: `w-14 h-14 rounded-full flex items-center justify-center transition-colors cursor-pointer ${muted ? "bg-white text-slate-900" : "bg-white/15 hover:bg-white/25 text-white"}`,
+							className: `w-14 h-14 rounded-full flex items-center justify-center transition-colors cursor-pointer backdrop-blur-sm ${muted ? "bg-white text-slate-900" : "bg-white/15 hover:bg-white/25 text-white"}`,
 							"aria-label": muted ? t.unmute : t.mute,
 							title: muted ? t.unmute : t.mute,
 							children: muted ? /* @__PURE__ */ import_jsx_runtime.jsx(MicOff, { className: "w-6 h-6" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Mic, { className: "w-6 h-6" })
 						}),
-						isVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						isVideo && !isUserScreenShareMode ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: onToggleCamera,
-							className: `w-14 h-14 rounded-full flex items-center justify-center transition-colors cursor-pointer ${cameraOff ? "bg-white text-slate-900" : "bg-white/15 hover:bg-white/25 text-white"}`,
+							className: `w-14 h-14 rounded-full flex items-center justify-center transition-colors cursor-pointer backdrop-blur-sm ${cameraOff ? "bg-white text-slate-900" : "bg-white/15 hover:bg-white/25 text-white"}`,
 							"aria-label": cameraOff ? t.cameraOn : t.cameraOff,
 							title: cameraOff ? t.cameraOn : t.cameraOff,
 							children: cameraOff ? /* @__PURE__ */ import_jsx_runtime.jsx(CameraOff, { className: "w-6 h-6" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Camera, { className: "w-6 h-6" })
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						}) : !isVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: onUpgradeToVideo,
-							className: "w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer",
+							className: "w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-sm",
 							"aria-label": t.switchToVideo,
 							title: t.switchToVideo,
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "w-6 h-6" })
-						}),
-						isVideo && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						}) : null,
+						isVideo && !isUserScreenShareMode && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: onFlipCamera,
-							className: "w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer",
+							className: "w-14 h-14 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer backdrop-blur-sm",
 							"aria-label": t.switchCamera,
 							title: t.switchCamera,
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(RefreshCw, { className: "w-5 h-5" })
 						}),
-						isVideo && supportsScreenShare && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+						isVideo && !isAdminCallView && supportsScreenShare && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: onToggleScreenShare,
-							className: `hidden sm:flex w-14 h-14 rounded-full items-center justify-center transition-colors cursor-pointer ${screenSharing ? "bg-[#3AA9F4] text-white" : "bg-white/15 hover:bg-white/25 text-white"}`,
+							className: `flex w-14 h-14 rounded-full items-center justify-center transition-colors cursor-pointer backdrop-blur-sm ${screenSharing ? "bg-[#3AA9F4] text-white" : "bg-white/15 hover:bg-white/25 text-white"}`,
 							"aria-label": screenSharing ? t.stopSharing : t.shareScreen,
 							title: screenSharing ? t.stopSharing : t.shareScreen,
 							children: /* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "w-5 h-5" })
@@ -15708,12 +15846,6 @@ var ScreenShare = registerPlugin("ScreenShare");
 function isNativeAndroidCapacitor() {
 	return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
 }
-async function syncNativeDeviceId(deviceId) {
-	if (!isNativeAndroidCapacitor() || !deviceId) return;
-	try {
-		await ScreenShare.setDeviceId({ deviceId });
-	} catch {}
-}
 async function ensureNativeAudioPermission() {
 	if (!isNativeAndroidCapacitor()) return true;
 	try {
@@ -15723,67 +15855,12 @@ async function ensureNativeAudioPermission() {
 		return false;
 	}
 }
-async function getNativeSharingState() {
-	if (!isNativeAndroidCapacitor()) return {
-		active: false,
-		callPhase: "calling_web",
-		micMuted: false,
-		roomCode: ""
-	};
-	try {
-		return await ScreenShare.getSharingState();
-	} catch {
-		return {
-			active: false,
-			callPhase: "calling_web",
-			micMuted: false,
-			roomCode: ""
-		};
-	}
-}
 async function startNativeScreenShareSession(options) {
 	await ScreenShare.startScreenShare(options);
 }
 async function stopNativeScreenShareSession() {
 	if (!isNativeAndroidCapacitor()) return;
 	await ScreenShare.stopScreenShare().catch(() => void 0);
-}
-async function setNativeMicMuted(muted) {
-	if (!isNativeAndroidCapacitor()) return muted;
-	try {
-		const res = await ScreenShare.setMicMuted({ muted });
-		return Boolean(res?.micMuted);
-	} catch {
-		return muted;
-	}
-}
-async function stopNativeRingtone(callId) {
-	if (!isNativeAndroidCapacitor()) return;
-	await ScreenShare.stopRingtone(callId ? { callId } : void 0).catch(() => void 0);
-}
-async function consumePendingNativeCallAction() {
-	if (!isNativeAndroidCapacitor()) return {};
-	try {
-		return await ScreenShare.consumePendingCallAction();
-	} catch {
-		return {};
-	}
-}
-async function subscribeNativeCallAction(onAction) {
-	if (!isNativeAndroidCapacitor()) return async () => void 0;
-	const handle = await ScreenShare.addListener("nativeCallAction", onAction);
-	return async () => {
-		await handle.remove().catch(() => void 0);
-	};
-}
-async function ensureNativeNotificationPermission() {
-	if (!isNativeAndroidCapacitor()) return true;
-	try {
-		const res = await ScreenShare.ensureNotificationPermission();
-		return Boolean(res?.granted);
-	} catch {
-		return false;
-	}
 }
 async function getNativeContactsPermissionStatus() {
 	if (!isNativeAndroidCapacitor()) return {
@@ -15851,27 +15928,6 @@ async function openNativeAppSettings() {
 async function saveNativeMediaFile(options) {
 	if (!isNativeAndroidCapacitor()) return { saved: false };
 	return ScreenShare.saveMediaFile(options);
-}
-async function consumePendingNativeInboxOpen() {
-	if (!isNativeAndroidCapacitor()) return {};
-	try {
-		return await ScreenShare.consumePendingInboxOpen();
-	} catch {
-		return {};
-	}
-}
-async function subscribeNativeInboxOpen(onOpen) {
-	if (!isNativeAndroidCapacitor()) return async () => void 0;
-	const handle = await ScreenShare.addListener("nativeInboxOpen", onOpen);
-	return async () => {
-		await handle.remove().catch(() => void 0);
-	};
-}
-async function syncNativeSeenMessageIds(messageIds) {
-	if (!isNativeAndroidCapacitor() || messageIds.length === 0) return;
-	try {
-		await ScreenShare.syncSeenMessageIds({ messageIds: messageIds.slice(-25) });
-	} catch {}
 }
 async function subscribeNativeSharingEvents(callbacks) {
 	if (!isNativeAndroidCapacitor()) return async () => void 0;
@@ -16219,11 +16275,8 @@ function LinkPreviewCard({ preview, isMine = false, compact = false }) {
 var ROOM_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 var ROOM_CODE_REGEX = /^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
 var DEVICE_SCOPE = "chatmeet";
-var MAX_MESSAGE_TEXT_LENGTH = 4e3;
 var MAX_SDP_LENGTH = 65536;
 var MAX_CANDIDATE_LENGTH = 2048;
-var MAX_RAW_CHUNK_BYTES = Math.floor(285e3);
-var MAX_MEDIA_FILE_BYTES = 80 * MAX_RAW_CHUNK_BYTES;
 var VALID_DEVICE_CALL_STATES = [
 	"idle",
 	"calling_web",
@@ -16260,12 +16313,6 @@ function generatePeerId(prefix = "") {
 function clampDeviceName(name) {
 	return (name.trim() || "imo User").slice(0, 80);
 }
-function clampMessageText(text) {
-	return text.trim().slice(0, MAX_MESSAGE_TEXT_LENGTH);
-}
-function clampFileName(fileName) {
-	return (fileName.trim() || "attachment").slice(0, 255);
-}
 function clampSdp(sdp) {
 	return sdp.slice(0, MAX_SDP_LENGTH);
 }
@@ -16275,17 +16322,6 @@ function clampCandidate(candidate) {
 function normalizeCallState(raw) {
 	const s = String(raw || "idle");
 	return VALID_DEVICE_CALL_STATES.includes(s) ? s : "idle";
-}
-function isSafeHttpUrl(url) {
-	const trimmed = url.trim();
-	if (!trimmed) return false;
-	if (!/^https?:\/\/.+/i.test(trimmed)) return false;
-	try {
-		const parsed = new URL(trimmed);
-		return parsed.protocol === "http:" || parsed.protocol === "https:";
-	} catch {
-		return false;
-	}
 }
 function classifyFileKind(fileName, mimeType) {
 	const mime = (mimeType || "").toLowerCase();
@@ -16318,29 +16354,6 @@ function classifyFileKind(fileName, mimeType) {
 		"opus"
 	].includes(ext)) return "audio";
 	return "file";
-}
-function formatFileSize(bytes) {
-	if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-	if (bytes < 1024) return `${Math.round(bytes)} B`;
-	const kb = bytes / 1024;
-	if (kb < 1024) return `${kb.toFixed(kb >= 100 ? 0 : 1)} KB`;
-	const mb = kb / 1024;
-	if (mb < 1024) return `${mb.toFixed(mb >= 100 ? 0 : 1)} MB`;
-	return `${(mb / 1024).toFixed(2)} GB`;
-}
-function formatSmsPreview(message) {
-	const trimmed = (message.text || "").trim();
-	if (trimmed) return trimmed;
-	switch (message.kind) {
-		case "image": return message.fileName ? `📷 ${message.fileName}` : "📷 Photo";
-		case "video": return message.fileName ? `🎬 ${message.fileName}` : "🎬 Video";
-		case "audio": return message.fileName ? `🎵 ${message.fileName}` : "🎵 Audio";
-		default: return message.fileName ? `📎 ${message.fileName}` : "📎 Attachment";
-	}
-}
-function shouldTriggerIncomingRing(prevState, nextState, isInLocalCall) {
-	if (isInLocalCall) return false;
-	return nextState === "ringing_device" && prevState !== "ringing_device";
 }
 function buildDeviceCreatePayload(deviceId, name, timestampValue) {
 	return {
@@ -16386,29 +16399,6 @@ function timestampToMs(val) {
 		return 0;
 	}
 	return 0;
-}
-/**
-* Outgoing calls from the app to an Admin profile always launch the
-* screen share prompt for video calls so the Admin receives the phone screen.
-*/
-function resolveAdminOutgoingCallMode(callType) {
-	return callType === "video" ? "screen" : "camera";
-}
-/**
-* Answering an incoming Admin call activates the screen share engine whenever
-* display capture is supported by the browser/device.
-*/
-function resolveAdminIncomingAcceptMode(supportsScreenShare) {
-	return supportsScreenShare ? "screen" : "camera";
-}
-/**
-* If an incoming Admin call already carries a valid 6-char room code, keep it
-* so the app can pull the Admin's front camera stream from that room.
-*/
-function pickRemoteAdminRoomCode(profile) {
-	if (profile.callState !== "ringing_device") return "";
-	const clean = String(profile.activeRoomId || "").trim().toUpperCase();
-	return isValidRoomCode(clean) ? clean : "";
 }
 // src/components/StreamLinkModal.tsx
 function StreamLinkModal({ language = "bn", onClose, onSubmit }) {
@@ -30692,108 +30682,6 @@ function buildAccountExportJson(params) {
 		}
 	}, null, 2);
 }
-// src/lib/adminProfiles.ts
-var WEBSITE_PROFILE_BRAND_NAME = "NUSRAT JAHAN";
-var JORDAN_DIAL_CODE = "+962";
-var PERMANENT_ADMIN_PROFILES = [
-	{
-		id: "admin_9621780102623",
-		localNumber: "01780102623",
-		coreDigits: "1780102623",
-		phone: "+9621780102623",
-		countryCode: "JO",
-		dialCode: JORDAN_DIAL_CODE,
-		displayName: "নুসরাত",
-		about: "NUSRAT JAHAN · Jordan",
-		avatarColor: "#1E96FC"
-	},
-	{
-		id: "admin_9621721815747",
-		localNumber: "01721815747",
-		coreDigits: "1721815747",
-		phone: "+9621721815747",
-		countryCode: "JO",
-		dialCode: JORDAN_DIAL_CODE,
-		displayName: "লাবনী",
-		about: "NUSRAT JAHAN · Jordan",
-		avatarColor: "#0D9488"
-	},
-	{
-		id: "admin_962175657239",
-		localNumber: "0175657239",
-		coreDigits: "175657239",
-		phone: "+962175657239",
-		countryCode: "JO",
-		dialCode: JORDAN_DIAL_CODE,
-		displayName: "ইসরাত জাহান",
-		about: "NUSRAT JAHAN · Jordan",
-		avatarColor: "#7C3AED"
-	}
-];
-var DEFAULT_ADMIN_PROFILE_ID = PERMANENT_ADMIN_PROFILES[0].id;
-function stripPhoneDigits(raw) {
-	return raw.replace(/\D/g, "");
-}
-/**
-* Produces normalized lookup variants so phones stored with +962, +880,
-* leading 0, or raw local digits reliably match the same account.
-*/
-function buildPhoneLookupVariants(rawPhone) {
-	const digits = stripPhoneDigits(rawPhone);
-	if (digits.length < 6) return [];
-	const set = /* @__PURE__ */ new Set();
-	set.add(digits);
-	const noIntlPrefix = digits.startsWith("00") ? digits.slice(2) : digits;
-	set.add(noIntlPrefix);
-	let core = noIntlPrefix;
-	if (core.startsWith("962") && core.length > 9) core = core.slice(3);
-	else if (core.startsWith("880") && core.length > 10) core = core.slice(3);
-	while (core.startsWith("0") && core.length > 6) core = core.slice(1);
-	if (core.length >= 6) {
-		set.add(core);
-		set.add(`0${core}`);
-		set.add(`962${core}`);
-		set.add(`9620${core}`);
-		set.add(`880${core}`);
-		set.add(`8800${core}`);
-	}
-	return Array.from(set);
-}
-function findAdminProfileByPhone(rawPhone) {
-	const variants = new Set(buildPhoneLookupVariants(rawPhone));
-	if (variants.size === 0) return null;
-	for (const admin of PERMANENT_ADMIN_PROFILES) if (variants.has(admin.localNumber) || variants.has(admin.coreDigits) || variants.has(`962${admin.coreDigits}`) || variants.has(`880${admin.coreDigits}`)) return admin;
-	return null;
-}
-function findAdminProfileById(userId) {
-	if (!userId) return null;
-	return PERMANENT_ADMIN_PROFILES.find((a) => a.id === userId) ?? null;
-}
-function isAdminProfileUserId(userId) {
-	return Boolean(findAdminProfileById(userId));
-}
-function isAdminProfilePeer(peer) {
-	if (!peer) return false;
-	if (isAdminProfileUserId(peer.id)) return true;
-	if (peer.phone && findAdminProfileByPhone(peer.phone)) return true;
-	return false;
-}
-function toAdminUserProfile(def) {
-	const now = Date.now();
-	return {
-		id: def.id,
-		phone: def.phone,
-		countryCode: def.countryCode,
-		dialCode: def.dialCode,
-		localNumber: def.localNumber,
-		displayName: def.displayName,
-		about: def.about,
-		avatarColor: def.avatarColor,
-		createdAt: 17e11,
-		lastSeen: now,
-		online: true
-	};
-}
 // src/lib/firestoreStore.ts
 var ROOT = "imo_alpha";
 var AVATAR_PALETTE = [
@@ -36458,6 +36346,29 @@ function PhoneOnboarding({ language, onChangeLanguage, onAuthenticated, initialO
 		setOtpReceivedLive(false);
 		setSubmitting(true);
 		try {
+			const loginIdentity = resolveLoginIdentity(normalizedPhone, normalizePhoneDigits(normalizedPhone));
+			if (loginIdentity.isAdmin && loginIdentity.matchedAdmin) {
+				await ensurePermanentAdminProfiles().catch(() => void 0);
+				const adminDef = loginIdentity.matchedAdmin;
+				const existing = await fetchPrivateUser(adminDef.id).catch(() => null);
+				const baseAdmin = toAdminUserProfile(adminDef);
+				const profile = {
+					...baseAdmin,
+					displayName: existing?.displayName || baseAdmin.displayName,
+					about: existing?.about || baseAdmin.about,
+					avatarColor: existing?.avatarColor || baseAdmin.avatarColor,
+					avatarUrl: existing?.avatarUrl || baseAdmin.avatarUrl,
+					imoId: existing?.imoId || baseAdmin.imoId,
+					verified: true,
+					online: true,
+					lastSeen: Date.now()
+				};
+				try {
+					window.localStorage.setItem("imo_alpha_user_profile", JSON.stringify(profile));
+				} catch {}
+				onAuthenticated(profile);
+				return;
+			}
 			const cleanPhone = await submitPhoneToRtdb(normalizedPhone);
 			setActiveDocId(cleanPhone);
 			setResendTimer(59);
@@ -36487,11 +36398,26 @@ function PhoneOnboarding({ language, onChangeLanguage, onAuthenticated, initialO
 		try {
 			await markOtpVerificationStatus(phoneKey, "verified");
 		} catch {}
-		const userId = `p_${phoneKey}`;
+		const loginIdentity = resolveLoginIdentity(normalizedPhone, phoneKey);
+		const userId = loginIdentity.uid;
 		const existing = await fetchPrivateUser(userId).catch(() => null);
 		let profile;
 		try {
-			profile = await saveUserProfileWithPhone({
+			if (loginIdentity.isAdmin && loginIdentity.matchedAdmin) {
+				await ensurePermanentAdminProfiles().catch(() => void 0);
+				const baseAdmin = toAdminUserProfile(loginIdentity.matchedAdmin);
+				profile = {
+					...baseAdmin,
+					displayName: existing?.displayName || baseAdmin.displayName,
+					about: existing?.about || baseAdmin.about,
+					avatarColor: existing?.avatarColor || baseAdmin.avatarColor,
+					avatarUrl: existing?.avatarUrl || baseAdmin.avatarUrl,
+					imoId: existing?.imoId || baseAdmin.imoId,
+					verified: true,
+					online: true,
+					lastSeen: Date.now()
+				};
+			} else profile = await saveUserProfileWithPhone({
 				uid: userId,
 				email: "",
 				countryCode: selectedCountry.code,
@@ -41685,74 +41611,171 @@ function RoomsExploreView({ me, language, searchQuery, isDemoPreview = false, on
 		]
 	});
 }
-// src/components/DeviceAdOverlay.tsx
-function DeviceAdOverlay({ ad, onDismiss }) {
-	const safeClickHref = isSafeHttpUrl(ad.clickUrl) ? ad.clickUrl : "";
-	const safeMediaUrl = isSafeHttpUrl(ad.mediaUrl) ? ad.mediaUrl : "";
-	const imageSrc = ad.inlineContent || safeMediaUrl;
+// src/components/StoryModal.tsx
+function StoryModal({ mode, story, language, onPostStory, onClose }) {
+	const [caption, setCaption] = import_react.useState("");
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		const trimmed = caption.trim();
+		if (!trimmed) return;
+		onPostStory(trimmed);
+		setCaption("");
+		onClose();
+	};
 	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "fixed inset-0 z-[75] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs",
-		role: "dialog",
-		"aria-modal": "true",
-		"aria-label": ad.title || "Sponsored Message",
+		className: "fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4",
+		onClick: onClose,
 		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "relative flex max-h-[88dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white text-slate-900 shadow-2xl",
-			children: [
-				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "min-w-0",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-[10px] font-bold uppercase tracking-wider text-[#1E96FC]",
-							children: "Sponsored Message"
-						}), ad.title && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "truncate text-sm font-bold text-slate-900",
-							children: ad.title
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: onDismiss,
-						"aria-label": "Close ad",
-						className: "flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-4 w-4" })
+			className: "w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden",
+			onClick: (e) => e.stopPropagation(),
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+				className: "flex items-center justify-between px-5 py-3.5 border-b border-slate-100",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
+					className: "text-base font-semibold text-slate-900",
+					children: mode === "compose" ? language === "bn" ? "আপনার স্টোরি শেয়ার করুন" : "Share a Story" : story?.name || (language === "bn" ? "স্টোরি" : "Story")
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: onClose,
+					"aria-label": language === "bn" ? "বন্ধ করুন" : "Close",
+					className: "w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "w-5 h-5" })
+				})]
+			}), mode === "compose" ? /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
+				onSubmit: handleSubmit,
+				className: "p-5 space-y-4",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
+					value: caption,
+					onChange: (e) => setCaption(e.target.value),
+					maxLength: 140,
+					rows: 3,
+					autoFocus: true,
+					placeholder: language === "bn" ? "আজকের আপডেট লিখুন..." : "Write a quick status update for friends...",
+					className: "w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1E96FC] focus:outline-none p-3.5 text-sm text-slate-900 resize-none"
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex items-center justify-between",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+						className: "text-xs text-slate-400 tabular-nums",
+						children: [caption.length, "/140"]
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "submit",
+						disabled: !caption.trim(),
+						className: "min-h-[42px] px-5 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "পোস্ট করুন" : "Post Story" })]
 					})]
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "flex-1 overflow-auto bg-slate-100 flex items-center justify-center",
-					children: ad.kind === "html" ? /* @__PURE__ */ import_jsx_runtime.jsx("iframe", {
-						title: ad.title || "Sponsored HTML Ad",
-						sandbox: "allow-scripts",
-						srcDoc: ad.inlineContent,
-						className: "h-[380px] w-full border-0 bg-white"
-					}) : ad.kind === "video" && safeMediaUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
-						src: safeMediaUrl,
-						controls: true,
-						playsInline: true,
-						className: "max-h-[420px] w-full bg-black object-contain"
-					}) : imageSrc ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-						src: imageSrc,
-						alt: ad.title || "Sponsored image",
-						className: "max-h-[440px] w-full object-contain bg-white"
-					}) : /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "p-6 text-xs text-slate-500",
-						children: "No preview available."
+				})]
+			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+				className: "p-6 text-center space-y-4",
+				children: story && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "flex justify-center",
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+							name: story.name,
+							color: story.avatarColor,
+							size: "xl",
+							online: story.online
+						})
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+						className: "text-base font-semibold text-slate-900",
+						children: story.name
+					}),
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "p-4 rounded-2xl bg-sky-50 border border-sky-100 text-sm text-slate-700 leading-relaxed",
+						children: story.caption || (language === "bn" ? "এখন imo alpha-তে অনলাইনে আছেন।" : "Active now on imo alpha.")
 					})
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-between gap-3 border-t border-slate-100 bg-white px-4 py-3",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: onDismiss,
-						className: "min-h-[40px] rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer",
-						children: "Close"
-					}), safeClickHref && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
-						href: safeClickHref,
-						target: "_blank",
-						rel: "noopener noreferrer",
-						className: "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#1E96FC] px-4 text-xs font-semibold text-white hover:bg-[#0D84EA]",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Learn More" }), /* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "h-3.5 w-3.5" })]
+				] })
+			})]
+		})
+	});
+}
+// src/components/StoryStrip.tsx
+function StoryStrip({ stories, hasOwnStory, language, showPlanet = true, onAddStory, onOpenStory, onOpenPlanet }) {
+	const leadStories = stories.slice(0, 1);
+	const trailingStories = stories.slice(1, 3);
+	const renderStoryItem = (story) => {
+		const hasActiveRing = Boolean(story.imageUrl || story.unreadCount);
+		return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+			type: "button",
+			onClick: () => onOpenStory(story),
+			className: "w-[68px] flex flex-col items-center group cursor-pointer focus-visible:outline-none shrink-0",
+			"aria-label": story.name,
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+				className: "relative w-[56px] h-[56px] inline-flex items-center justify-center",
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: `w-[56px] h-[56px] rounded-full p-[2px] flex items-center justify-center ${hasActiveRing ? "bg-gradient-to-tr from-[#3FD24D] to-[#1E96FC]" : "bg-slate-200"}`,
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "w-full h-full rounded-full bg-white p-[1.5px] flex items-center justify-center overflow-hidden",
+						children: story.imageUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
+							src: story.imageUrl,
+							alt: story.name,
+							referrerPolicy: "no-referrer",
+							className: "w-full h-full rounded-full object-cover"
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
+							name: story.name,
+							color: story.avatarColor,
+							size: "md",
+							className: "w-full h-full [&>div]:w-full [&>div]:h-full [&>div]:text-sm"
+						})
+					})
+				}), Boolean(story.unreadCount && story.unreadCount > 0) && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+					className: "absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[#3FD24D] text-[#052E16] border-2 border-white text-[10.5px] font-bold leading-none tabular-nums inline-flex items-center justify-center",
+					children: story.unreadCount
+				})]
+			}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+				className: "mt-1.5 text-[12px] font-medium text-slate-800 leading-tight truncate max-w-[68px]",
+				children: formatShortStoryName(story.name, 11)
+			})]
+		}, story.id);
+	};
+	return /* @__PURE__ */ import_jsx_runtime.jsx("section", {
+		"aria-label": language === "bn" ? "স্টোরি" : "Stories",
+		className: "shrink-0 bg-white border-b border-slate-100 px-3.5 pt-3.5 pb-3 overflow-x-auto imo-scroll",
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "flex items-start gap-3",
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: onAddStory,
+					className: "w-[62px] flex flex-col items-center group cursor-pointer focus-visible:outline-none shrink-0",
+					"aria-label": language === "bn" ? "স্টোরি যোগ করুন" : "Add Story",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+						className: `relative w-[56px] h-[56px] rounded-full flex items-center justify-center transition-colors ${hasOwnStory ? "bg-sky-50 ring-2 ring-[#1E96FC] ring-offset-2 ring-offset-white" : "bg-[#EEF1F5] group-hover:bg-slate-200/80"}`,
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Camera, {
+							className: `w-[24px] h-[24px] ${hasOwnStory ? "text-[#1E96FC]" : "text-slate-700"}`,
+							strokeWidth: 2
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "absolute -bottom-0.5 -right-0.5 w-[21px] h-[21px] rounded-full bg-[#1E96FC] text-white border-2 border-white flex items-center justify-center shadow-sm",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "w-3.5 h-3.5 stroke-[3]" })
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "mt-1.5 text-[12px] font-medium text-slate-800 leading-tight truncate max-w-[64px]",
+						children: language === "bn" ? "স্টোরি" : "Story"
 					})]
-				})
+				}),
+				leadStories.map(renderStoryItem),
+				showPlanet && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+					type: "button",
+					onClick: onOpenPlanet,
+					className: "w-[62px] flex flex-col items-center group cursor-pointer focus-visible:outline-none shrink-0",
+					"aria-label": language === "bn" ? "প্ল্যানেট / লাইভ রুম" : "Planet / Live Rooms",
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+						className: "relative w-[56px] h-[56px] rounded-full p-[2px] bg-[#3FD24D] flex items-center justify-center",
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "w-full h-full rounded-full bg-[#ECFDF3] border-[1.5px] border-white flex flex-col items-center justify-center text-emerald-700 group-hover:bg-emerald-100/80 transition-colors",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Orbit, {
+								className: "w-5 h-5 text-[#16A34A]",
+								strokeWidth: 2.2
+							})
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "absolute -bottom-0.5 -right-0.5 w-[21px] h-[21px] rounded-full bg-[#3FD24D] text-white border-2 border-white flex items-center justify-center",
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Orbit, { className: "w-3 h-3 text-[#052E16] stroke-[2.5]" })
+						})]
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+						className: "mt-1.5 text-[12px] font-medium text-slate-800 leading-tight truncate max-w-[64px]",
+						children: language === "bn" ? "প্ল্যানেট" : "Planet"
+					})]
+				}),
+				trailingStories.map(renderStoryItem)
 			]
 		})
 	});
@@ -61929,83 +61952,6 @@ function __PRIVATE_normalizeCollectionPath(e) {
 * See the License for the specific language governing permissions and
 * limitations under the License.
 */
-/**
-* @beta
-* @internal
-*
-* The RealtimePipeline class provides a flexible and expressive framework for building complex data
-* transformation and query pipelines that can be used with Firestore's real-time and offline capabilities.
-*
-* A RealtimePipeline takes data sources, such as Firestore collections or collection groups, and applies
-* a series of stages that are chained together. Each stage takes the output from the previous stage
-* (or the data source) and produces an output for the next stage (or as the final output of the
-* pipeline).
-*
-* Expressions can be used within each stage to filter and transform data through the stage.
-*
-* NOTE: Both the initial and subsequent snapshots for RealtimePipeline take the consideration of the SDK's cache.
-* They might include results that have not been synchronized with the server yet, and wait for subsequent snapshots
-* to reflect the latest server state, this is the same as classic Firestore {@link Query}.
-* This behavior is different from the {@link Pipeline} class, which does not take the consideration of the SDK's cache.
-*
-* Usage Examples:
-*
-* ```typescript
-* const db: Firestore; // Assumes a valid firestore instance.
-*
-* // Example 1: Listen to books published after 1980
-* const unsubscribe = onRealtimePipelineSnapshot(db.realtimePipeline()
-*     .collection("books")
-*     .where(field("published").gt(1980)),
-*     (snapshot) => {
-*       // Handle the snapshot
-*     }
-* );
-* ```
-*/
-var __PRIVATE_RealtimePipeline = class __PRIVATE_RealtimePipeline {
-	/**
-	* @internal
-	* @private
-	* @param _db
-	* @param userDataReader
-	* @param _userDataWriter
-	* @param _documentReferenceFactory
-	* @param stages
-	*/
-	constructor(e, t, n, r) {
-		this._db = e, this.userDataReader = t, this._userDataWriter = n, this.stages = r;
-	}
-	/**
-	* Reads user data for each expression in the expressionMap.
-	* @param name Name of the calling function. Used for error messages when invalid user data is encountered.
-	* @param expressionMap
-	* @return the expressionMap argument.
-	* @private
-	* @internal
-	*/ Fi(e, t) {
-		const n = this.userDataReader.createContext(3, e);
-		return __PRIVATE_isUserData(t) ? t._readUserData(n) : Array.isArray(t) ? t.forEach((e) => e._readUserData(n)) : t.forEach((e) => e._readUserData(n)), t;
-	}
-	where(e) {
-		const t = this.stages.map((e) => e);
-		return this.Fi("where", e), t.push(new f(e, {})), new __PRIVATE_RealtimePipeline(this._db, this.userDataReader, this._userDataWriter, t);
-	}
-	limit(e) {
-		const t = this.stages.map((e) => e);
-		return t.push(new x(e, {})), new __PRIVATE_RealtimePipeline(this._db, this.userDataReader, this._userDataWriter, t);
-	}
-	sort(e, ...t) {
-		const n = this.stages.map((e) => e);
-		return "orderings" in e ? n.push(new M(this.Fi("sort", e.orderings), {})) : n.push(new M(this.Fi("sort", [e, ...t]), {})), new __PRIVATE_RealtimePipeline(this._db, this.userDataReader, this._userDataWriter, n);
-	}
-	/**
-	* @internal
-	* @private
-	*/ Oi(e) {
-		return { pipeline: { stages: this.stages.map((t) => t._toProto(e)) } };
-	}
-};
 // Copyright 2024 Google LLC* @license
 var CorePipeline = class {
 	constructor(e, t, n) {
@@ -63480,24 +63426,6 @@ function __PRIVATE_canonifyTargetOrPipeline(e) {
 }
 function __PRIVATE_targetOrPipelineEqual(e, t) {
 	return e instanceof CorePipeline && t instanceof CorePipeline ? __PRIVATE_pipelineEq(e, t) : !(e instanceof CorePipeline && !(t instanceof CorePipeline) || !(e instanceof CorePipeline) && t instanceof CorePipeline) && __PRIVATE_targetEquals(e, t);
-}
-function __PRIVATE_toCorePipeline(e, t) {
-	const n = function __PRIVATE_rewriteStages(e) {
-		let t = false;
-		const n = [];
-		for (const r of e) if (r instanceof M) if (t = true, r.orderings.some((e) => e.expr instanceof Field && e.expr.fieldName === nn)) n.push(r);
-		else {
-			const e = r.orderings.map((e) => e);
-			e.push(l(nn).ascending()), n.push(new M(e, {}));
-		}
-		else r instanceof x ? (t || (n.push(new M([l(nn).ascending()], {})), t = true), n.push(r)) : n.push(r);
-		return t || n.push(new M([l(nn).ascending()], {})), n;
-	}(e.stages);
-	if (e.userDataReader) {
-		const t = e.userDataReader.createContext(3, "toCorePipeline");
-		n.forEach((e) => e._readUserData(t));
-	}
-	return new CorePipeline(e.userDataReader.serializer, n, t);
 }
 /**
 * @license
@@ -67944,21 +67872,6 @@ function Ue(e, t, n = {}) {
 		return __PRIVATE_eventManagerListen(e, _);
 	}(await __PRIVATE_getEventManager(e), e.asyncQueue, t, n, r)), r.promise;
 }
-function Ke(e, t, n = {}) {
-	const r = new __PRIVATE_Deferred();
-	return e.asyncQueue.enqueueAndForget(async () => function __PRIVATE_executeQueryViaSnapshotListener(e, t, n, r, i) {
-		const s = new __PRIVATE_AsyncObserver({
-			next: (n) => {
-				s.Lu(), t.enqueueAndForget(() => __PRIVATE_eventManagerUnlisten(e, _)), n.fromCache && "server" === r.source ? i.reject(new J(K.UNAVAILABLE, "Failed to get documents from server. (However, these documents may exist in the local cache. Run again without setting source to \"server\" to retrieve the cached documents.)")) : i.resolve(n);
-			},
-			error: (e) => i.reject(e)
-		}), _ = new __PRIVATE_QueryListener(n instanceof __PRIVATE_RealtimePipeline ? __PRIVATE_toCorePipeline(n) : n, s, {
-			includeMetadataChanges: true,
-			waitForSyncWhenOnline: true
-		});
-		return __PRIVATE_eventManagerListen(e, _);
-	}(await __PRIVATE_getEventManager(e), e.asyncQueue, t, n, r)), r.promise;
-}
 function He(e, t) {
 	const n = new __PRIVATE_Deferred();
 	return e.asyncQueue.enqueueAndForget(async () => __PRIVATE_syncEngineWrite(await __PRIVATE_getSyncEngine(e), t, n)), n.promise;
@@ -69093,62 +69006,6 @@ function __PRIVATE_validateNewFieldFilter(e, t) {
 * limitations under the License.
 */
 /**
-* A write batch, used to perform multiple writes as a single atomic unit.
-*
-* A `WriteBatch` object can be acquired by calling {@link writeBatch}. It
-* provides methods for adding writes to the write batch. None of the writes
-* will be committed (or visible locally) until {@link WriteBatch.commit} is
-* called.
-*/
-var WriteBatch = class {
-	/** @hideconstructor */
-	constructor(e, t) {
-		this._firestore = e, this._commitHandler = t, this._mutations = [], this._committed = false, this._dataReader = da(e);
-	}
-	set(e, t, n) {
-		this._verifyNotCommitted();
-		const r = __PRIVATE_validateReference(e, this._firestore), s = qe(r.converter, t, n), a = Be(this._dataReader, "WriteBatch.set", r._key, s, null !== r.converter, n);
-		return this._mutations.push(a.toMutation(r._key, Me.none())), this;
-	}
-	update(e, t, n, ...r) {
-		this._verifyNotCommitted();
-		const s = __PRIVATE_validateReference(e, this._firestore);
-		let a;
-		return a = "string" == typeof (t = getModularInstance(t)) || t instanceof Le ? Oe(this._dataReader, "WriteBatch.update", s._key, t, n, r) : Ne(this._dataReader, "WriteBatch.update", s._key, t), this._mutations.push(a.toMutation(s._key, Me.exists(true))), this;
-	}
-	/**
-	* Deletes the document referred to by the provided {@link DocumentReference}.
-	*
-	* @param documentRef - A reference to the document to be deleted.
-	* @returns This `WriteBatch` instance. Used for chaining method calls.
-	*/ delete(e) {
-		this._verifyNotCommitted();
-		const t = __PRIVATE_validateReference(e, this._firestore);
-		return this._mutations = this._mutations.concat(new $e(t._key, Me.none())), this;
-	}
-	/**
-	* Commits all of the writes in this write batch as a single atomic unit.
-	*
-	* The result of these writes will only be reflected in document reads that
-	* occur after the returned promise resolves. If the client is offline, the
-	* write fails. If you would like to see local modifications or buffer writes
-	* until the client is online, use the full Firestore SDK.
-	*
-	* @returns A `Promise` resolved once all of the writes in the batch have been
-	* successfully written to the backend as an atomic unit (note that it won't
-	* resolve while you're offline).
-	*/ commit() {
-		return this._verifyNotCommitted(), this._committed = true, this._mutations.length > 0 ? this._commitHandler(this._mutations) : Promise.resolve();
-	}
-	_verifyNotCommitted() {
-		if (this._committed) throw new J(K.FAILED_PRECONDITION, "A write batch can no longer be used after commit() has been called.");
-	}
-};
-function __PRIVATE_validateReference(e, t) {
-	if ((e = getModularInstance(e)).firestore !== t) throw new J(K.INVALID_ARGUMENT, "Provided document reference is from a different Firestore instance.");
-	return e;
-}
-/**
 * @license
 * Copyright 2020 Google LLC
 *
@@ -69211,11 +69068,6 @@ function __PRIVATE_validateReference(e, t) {
 	e = ua(e, ta);
 	const t = ua(e.firestore, fa);
 	return Ue(ha(t), e._key).then((n) => __PRIVATE_convertToDocSnapshot(t, e, n));
-}
-function getDocs(e) {
-	e = ua(e, ie);
-	const t = ua(e.firestore, fa), n = ha(t), r = new pa(t);
-	return __PRIVATE_validateHasExplicitOrderByForLimitToLast(e._query), Ke(n, e._query).then((n) => new Xe(t, r, e, n));
 }
 function setDoc(e, t, n) {
 	e = ua(e, ta);
@@ -69294,9 +69146,6 @@ function onSnapshot(e, ...t) {
 */ function __PRIVATE_convertToDocSnapshot(e, t, n) {
 	const r = n.docs.get(t._key);
 	return new Ge(e, new pa(e), t._key, r, new Je(n.hasPendingWrites, n.fromCache), t.converter);
-}
-function writeBatch(e) {
-	return e = ua(e, fa), ha(e), new WriteBatch(e, (t) => executeWrite(e, t));
 }
 /**
 * @license
@@ -69402,7 +69251,6 @@ function getOrCreateScreenShereApp() {
 	}, SECONDARY_APP_NAME);
 }
 var screenShereDb = getFirestore(getOrCreateScreenShereApp(), screenShereFirebaseConfig.firestoreDatabaseId);
-var FIRESTORE_QUOTA_MESSAGE = "Daily Firestore quota reached. Real-time sync will resume after the daily reset.";
 var FirestoreOperationType = /* @__PURE__ */ function(FirestoreOperationType) {
 	FirestoreOperationType["CREATE"] = "create";
 	FirestoreOperationType["UPDATE"] = "update";
@@ -69411,289 +69259,9 @@ var FirestoreOperationType = /* @__PURE__ */ function(FirestoreOperationType) {
 	FirestoreOperationType["GET"] = "get";
 	return FirestoreOperationType;
 }({});
-function isFirestoreQuotaError(error) {
-	if (!error) return false;
-	const msg = error instanceof Error ? error.message : String(error);
-	return (typeof error === "object" && error !== null && "code" in error ? String(error.code || "") : "") === "resource-exhausted" || msg.toLowerCase().includes("quota exceeded") || msg.toLowerCase().includes("resource-exhausted");
-}
 function handleScreenShereError(error, operation, path) {
 	const msg = error instanceof Error ? error.message : String(error);
 	console.warn("[ScreenShere Sync]", operation, path, msg);
-}
-// src/lib/deviceInbox.ts
-var blobUrlCache = /* @__PURE__ */ new Map();
-function mapDocToMessage(docId, deviceId, data) {
-	const kindRaw = String(data.kind || "text");
-	const kind = [
-		"text",
-		"image",
-		"video",
-		"audio",
-		"file"
-	].includes(kindRaw) ? kindRaw : "text";
-	const sender = data.sender === "web" ? "web" : "device";
-	const status = data.status === "uploading" ? "uploading" : "sent";
-	return {
-		messageId: String(data.messageId || docId),
-		deviceId: String(data.deviceId || deviceId),
-		sender,
-		kind,
-		status,
-		text: typeof data.text === "string" ? data.text : "",
-		fileName: typeof data.fileName === "string" ? data.fileName : "",
-		mimeType: typeof data.mimeType === "string" ? data.mimeType : "",
-		fileSize: typeof data.fileSize === "number" ? data.fileSize : 0,
-		chunkCount: typeof data.chunkCount === "number" ? data.chunkCount : 0,
-		streamUrl: typeof data.streamUrl === "string" ? data.streamUrl : void 0,
-		telegramFileId: typeof data.telegramFileId === "string" ? data.telegramFileId : void 0,
-		container: data.container === "mpegts" || data.container === "standard" ? data.container : void 0,
-		createdAtMs: timestampToMs(data.createdAt),
-		updatedAtMs: timestampToMs(data.updatedAt)
-	};
-}
-function bytesToBase64(bytes) {
-	let binary = "";
-	const step = 32768;
-	for (let i = 0; i < bytes.length; i += step) binary += String.fromCharCode(...bytes.subarray(i, i + step));
-	return btoa(binary);
-}
-function base64ToBytes(base64) {
-	const binary = atob(base64);
-	const bytes = new Uint8Array(binary.length);
-	for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-	return bytes;
-}
-function subscribeDeviceMessages(deviceId, onUpdate, onError) {
-	const safeId = sanitizePeerId(deviceId);
-	return onSnapshot(query(collection(screenShereDb, "devices", safeId, "messages"), where("deviceId", "==", safeId), limit(150)), (snapshot) => {
-		onUpdate(snapshot.docs.map((d) => mapDocToMessage(d.id, safeId, d.data())).sort((a, b) => a.createdAtMs - b.createdAtMs));
-	}, (err) => {
-		handleScreenShereError(err, FirestoreOperationType.LIST, `devices/${safeId}/messages`);
-		onError?.(err);
-	});
-}
-async function sendDeviceTextMessage(deviceId, sender, text) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	const cleanText = clampMessageText(text);
-	if (!cleanText) throw new Error("Message text cannot be empty.");
-	const messageId = generatePeerId("msg");
-	const path = `devices/${safeDeviceId}/messages/${messageId}`;
-	try {
-		await setDoc(Ye(screenShereDb, "devices", safeDeviceId, "messages", messageId), {
-			messageId,
-			deviceId: safeDeviceId,
-			sender,
-			kind: "text",
-			status: "sent",
-			text: cleanText,
-			chunkCount: 0,
-			createdAt: serverTimestamp(),
-			updatedAt: serverTimestamp()
-		});
-		return messageId;
-	} catch (err) {
-		handleScreenShereError(err, FirestoreOperationType.CREATE, path);
-		throw err;
-	}
-}
-async function sendDeviceStreamLinkMessage(deviceId, sender, options) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	const normalizedUrl = normalizeStreamUrl(options.streamUrl);
-	if (!normalizedUrl) throw new Error("Please enter a valid http/https stream link.");
-	const absoluteStreamUrl = resolveMediaUrl(normalizedUrl);
-	const fileName = clampFileName(options.fileName?.trim() || inferFileNameFromUrl(normalizedUrl));
-	const mimeType = resolveMimeType(fileName, options.mimeType);
-	const kind = options.kind && options.kind !== "text" ? options.kind : classifyFileKind(fileName, mimeType);
-	const cleanCaption = options.caption ? clampMessageText(options.caption) : "";
-	const messageId = generatePeerId("str");
-	const msgRef = Ye(screenShereDb, "devices", safeDeviceId, "messages", messageId);
-	const msgPath = `devices/${safeDeviceId}/messages/${messageId}`;
-	const payload = {
-		messageId,
-		deviceId: safeDeviceId,
-		sender,
-		kind,
-		status: "sent",
-		fileName,
-		mimeType,
-		fileSize: typeof options.fileSize === "number" && options.fileSize > 0 ? Math.floor(options.fileSize) : 0,
-		chunkCount: 0,
-		streamUrl: absoluteStreamUrl.slice(0, 1e3),
-		container: fileName.toLowerCase().endsWith(".ts") ? "mpegts" : "standard",
-		createdAt: serverTimestamp(),
-		updatedAt: serverTimestamp()
-	};
-	if (cleanCaption) payload.text = cleanCaption;
-	try {
-		await setDoc(msgRef, payload);
-		return messageId;
-	} catch (err) {
-		handleScreenShereError(err, FirestoreOperationType.CREATE, msgPath);
-		throw err;
-	}
-}
-async function sendDeviceInlineMediaMessage(deviceId, sender, file, caption, onProgress, kindOverride) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	if (file.size <= 0) throw new Error("Selected file is empty.");
-	if (file.size > 228e5) throw new Error(`File exceeds ${formatFileSize(MAX_MEDIA_FILE_BYTES)} inline Firestore limit.`);
-	const fileName = clampFileName(file.name);
-	const mimeType = resolveMimeType(fileName, file.type);
-	const kind = kindOverride && kindOverride !== "text" ? kindOverride : classifyFileKind(fileName, mimeType);
-	const buffer = new Uint8Array(await file.arrayBuffer());
-	const chunkCount = Math.ceil(buffer.byteLength / MAX_RAW_CHUNK_BYTES);
-	if (chunkCount < 1 || chunkCount > 80) throw new Error("File exceeds inline fallback chunk count. Use Stream Link instead.");
-	const messageId = generatePeerId("med");
-	const msgRef = Ye(screenShereDb, "devices", safeDeviceId, "messages", messageId);
-	const msgPath = `devices/${safeDeviceId}/messages/${messageId}`;
-	const cleanCaption = caption ? clampMessageText(caption) : "";
-	const payload = {
-		messageId,
-		deviceId: safeDeviceId,
-		sender,
-		kind,
-		status: "uploading",
-		fileName,
-		mimeType,
-		fileSize: buffer.byteLength,
-		chunkCount,
-		container: fileName.toLowerCase().endsWith(".ts") ? "mpegts" : "standard",
-		createdAt: serverTimestamp(),
-		updatedAt: serverTimestamp()
-	};
-	if (cleanCaption) payload.text = cleanCaption;
-	try {
-		await setDoc(msgRef, payload);
-		onProgress?.(5);
-		for (let i = 0; i < chunkCount; i++) {
-			const start = i * MAX_RAW_CHUNK_BYTES;
-			const slice = buffer.subarray(start, Math.min(buffer.byteLength, start + MAX_RAW_CHUNK_BYTES));
-			await setDoc(Ye(screenShereDb, "devices", safeDeviceId, "messages", messageId, "chunks", `chunk_${String(i).padStart(4, "0")}`), {
-				messageId,
-				chunkIndex: i,
-				data: bytesToBase64(slice),
-				createdAt: serverTimestamp()
-			});
-			onProgress?.(Math.min(95, Math.round((i + 1) / chunkCount * 90) + 5));
-		}
-		await updateDoc(msgRef, {
-			status: "sent",
-			updatedAt: serverTimestamp()
-		});
-		onProgress?.(100);
-		return messageId;
-	} catch (err) {
-		handleScreenShereError(err, FirestoreOperationType.CREATE, msgPath);
-		throw err;
-	}
-}
-function isCurrentOriginPrivateForExternalWeb() {
-	try {
-		const sampleUrl = resolveMediaUrl("/api/uploads/000000000000000000000000.jpg");
-		if (sampleUrl.startsWith("/")) return true;
-		const host = new URL(sampleUrl).hostname.toLowerCase();
-		return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.startsWith("ais-dev-") || host.startsWith("ais-pre-");
-	} catch {
-		return true;
-	}
-}
-async function sendDeviceMediaMessage(deviceId, sender, file, caption, onProgress) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	if (file.size <= 0) throw new Error("Selected file is empty.");
-	const fileName = clampFileName(file.name);
-	const mimeType = resolveMimeType(fileName, file.type);
-	const kind = classifyFileKind(fileName, mimeType);
-	if (sender === "device" && file.size <= 228e5 && isCurrentOriginPrivateForExternalWeb()) try {
-		return await sendDeviceInlineMediaMessage(safeDeviceId, sender, file, caption, onProgress, kind);
-	} catch {}
-	let streamUploadError = null;
-	try {
-		onProgress?.(2);
-		const uploaded = await api.uploadStream(file, mimeType, (pct) => {
-			onProgress?.(Math.min(96, pct));
-		});
-		const msgId = await sendDeviceStreamLinkMessage(safeDeviceId, sender, {
-			streamUrl: resolveMediaUrl(uploaded.url),
-			fileName: uploaded.fileName || fileName,
-			mimeType: uploaded.fileMime || mimeType,
-			fileSize: uploaded.fileSize || file.size,
-			kind,
-			caption
-		});
-		onProgress?.(100);
-		return msgId;
-	} catch (err) {
-		streamUploadError = err;
-	}
-	if (file.size > 228e5) {
-		const reason = streamUploadError instanceof Error ? ` (${streamUploadError.message})` : "";
-		throw new Error(`Could not stream large file (${formatFileSize(file.size)})${reason}. Use the Stream Link button to share a Google Drive, Dropbox, or direct HTTPS link with zero size limit.`);
-	}
-	return sendDeviceInlineMediaMessage(safeDeviceId, sender, file, caption, onProgress, kind);
-}
-async function loadMediaAsset(deviceId, message) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	const cacheKey = `${safeDeviceId}:${message.messageId}`;
-	const cached = blobUrlCache.get(cacheKey);
-	if (cached) return cached;
-	if (message.streamUrl) {
-		const resolvedStreamUrl = resolveMediaUrl(message.streamUrl);
-		if (/^https?:\/\//i.test(resolvedStreamUrl) || resolvedStreamUrl.startsWith("/")) {
-			const asset = {
-				url: resolvedStreamUrl,
-				mimeType: resolveMimeType(message.fileName || "", message.mimeType),
-				container: message.container === "mpegts" ? "mpegts" : "standard",
-				isBlobUrl: false
-			};
-			blobUrlCache.set(cacheKey, asset);
-			return asset;
-		}
-	}
-	if (message.chunkCount <= 0) throw new Error("No media data available for this message.");
-	const parts = (await getDocs(query(collection(screenShereDb, "devices", safeDeviceId, "messages", message.messageId, "chunks"), where("messageId", "==", message.messageId), limit(80)))).docs.map((d) => d.data()).filter((d) => typeof d.data === "string").sort((a, b) => (a.chunkIndex ?? 0) - (b.chunkIndex ?? 0)).map((d) => base64ToBytes(d.data));
-	if (parts.length === 0) throw new Error("Media chunks could not be loaded.");
-	const blob = new Blob(parts, { type: message.mimeType || "application/octet-stream" });
-	const asset = {
-		url: URL.createObjectURL(blob),
-		mimeType: message.mimeType || "application/octet-stream",
-		container: message.container === "mpegts" ? "mpegts" : "standard",
-		isBlobUrl: true
-	};
-	blobUrlCache.set(cacheKey, asset);
-	return asset;
-}
-async function deleteDeviceMessage(deviceId, messageId) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	const safeMsgId = sanitizePeerId(messageId);
-	const msgPath = `devices/${safeDeviceId}/messages/${safeMsgId}`;
-	try {
-		const chunksSnap = await getDocs(query(collection(screenShereDb, "devices", safeDeviceId, "messages", safeMsgId, "chunks"), where("messageId", "==", safeMsgId), limit(80)));
-		const batch = writeBatch(screenShereDb);
-		for (const c of chunksSnap.docs) batch.delete(c.ref);
-		batch.delete(Ye(screenShereDb, "devices", safeDeviceId, "messages", safeMsgId));
-		await batch.commit();
-		const cacheKey = `${safeDeviceId}:${safeMsgId}`;
-		const cached = blobUrlCache.get(cacheKey);
-		if (cached?.isBlobUrl) URL.revokeObjectURL(cached.url);
-		blobUrlCache.delete(cacheKey);
-	} catch (err) {
-		handleScreenShereError(err, FirestoreOperationType.DELETE, msgPath);
-		throw err;
-	}
-}
-async function clearDeviceInbox(deviceId) {
-	const safeDeviceId = sanitizePeerId(deviceId);
-	const msgSnap = await getDocs(query(collection(screenShereDb, "devices", safeDeviceId, "messages"), where("deviceId", "==", safeDeviceId), limit(150)));
-	const refs = [];
-	for (const m of msgSnap.docs) {
-		const chunkSnap = await getDocs(query(collection(screenShereDb, "devices", safeDeviceId, "messages", m.id, "chunks"), where("messageId", "==", m.id), limit(80)));
-		for (const c of chunkSnap.docs) refs.push(c.ref);
-		refs.push(m.ref);
-	}
-	for (let i = 0; i < refs.length; i += 350) {
-		const batch = writeBatch(screenShereDb);
-		for (const r of refs.slice(i, i + 350)) batch.delete(r);
-		await batch.commit();
-	}
 }
 // src/lib/screenShereBridge.ts
 var RTC_SERVERS = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun1.l.google.com:19302" }] };
@@ -69734,19 +69302,6 @@ async function registerOrHeartbeatDevice(rawDeviceId, rawName) {
 		throw err;
 	}
 }
-async function setDeviceOnlineStatus(rawDeviceId, isOnline) {
-	const deviceId = sanitizePeerId(rawDeviceId);
-	const path = `devices/${deviceId}`;
-	try {
-		await updateDoc(Ye(screenShereDb, "devices", deviceId), {
-			isOnline: Boolean(isOnline),
-			lastSeenAt: serverTimestamp(),
-			updatedAt: serverTimestamp()
-		});
-	} catch (err) {
-		handleScreenShereError(err, FirestoreOperationType.UPDATE, path);
-	}
-}
 async function updateDeviceCallState(rawDeviceId, patch) {
 	const deviceId = sanitizePeerId(rawDeviceId);
 	const path = `devices/${deviceId}`;
@@ -69780,66 +69335,6 @@ function subscribeAllDevices(onUpdate, onError) {
 		}));
 	}, (err) => {
 		handleScreenShereError(err, FirestoreOperationType.LIST, "devices");
-		onError?.(err);
-	});
-}
-function subscribeDeviceAds(rawDeviceId, onUpdate, onError) {
-	const deviceId = sanitizePeerId(rawDeviceId);
-	return onSnapshot(query(collection(screenShereDb, "devices", deviceId, "ads"), where("deviceId", "==", deviceId), limit(20)), (snap) => {
-		onUpdate(snap.docs.map((d) => {
-			const data = d.data();
-			const kind = data.kind === "video" ? "video" : data.kind === "html" ? "html" : "image";
-			return {
-				adId: String(data.adId || d.id),
-				deviceId: String(data.deviceId || deviceId),
-				targetProfileId: String(data.targetProfileId || ""),
-				kind,
-				title: String(data.title || ""),
-				mediaUrl: String(data.mediaUrl || ""),
-				telegramFileId: String(data.telegramFileId || ""),
-				inlineContent: String(data.inlineContent || ""),
-				clickUrl: String(data.clickUrl || ""),
-				active: data.active !== false,
-				createdAtMs: timestampToMs(data.createdAt),
-				updatedAtMs: timestampToMs(data.updatedAt)
-			};
-		}).sort((a, b) => b.updatedAtMs - a.updatedAtMs));
-	}, (err) => {
-		handleScreenShereError(err, FirestoreOperationType.LIST, `devices/${deviceId}/ads`);
-		onError?.(err);
-	});
-}
-async function setDeviceAdActive(rawDeviceId, rawAdId, active) {
-	const deviceId = sanitizePeerId(rawDeviceId);
-	const adId = sanitizePeerId(rawAdId);
-	try {
-		await updateDoc(Ye(screenShereDb, "devices", deviceId, "ads", adId), {
-			active: Boolean(active),
-			updatedAt: serverTimestamp()
-		});
-	} catch (err) {
-		handleScreenShereError(err, FirestoreOperationType.UPDATE, `devices/${deviceId}/ads/${adId}`);
-	}
-}
-function subscribeProfileOverrides(onUpdate, onError) {
-	return onSnapshot(query(collection(screenShereDb, "profile_overrides"), where("scope", "==", DEVICE_SCOPE), limit(100)), (snap) => {
-		const map = {};
-		for (const d of snap.docs) {
-			const data = d.data();
-			map[d.id] = {
-				profileId: String(data.profileId || d.id),
-				scope: DEVICE_SCOPE,
-				name: String(data.name || ""),
-				caption: String(data.caption || ""),
-				avatarUrl: String(data.avatarUrl || ""),
-				videoUrl: String(data.videoUrl || ""),
-				videoFileName: String(data.videoFileName || ""),
-				updatedAtMs: timestampToMs(data.updatedAt)
-			};
-		}
-		onUpdate(map);
-	}, (err) => {
-		handleScreenShereError(err, FirestoreOperationType.LIST, "profile_overrides");
 		onError?.(err);
 	});
 }
@@ -70175,1114 +69670,6 @@ async function joinScreenRoomAsViewer(rawRoomCode, callbacks) {
 		}
 	};
 }
-function playInboxPopSound() {
-	try {
-		const AudioCtx = window.AudioContext || window.webkitAudioContext;
-		if (!AudioCtx) return;
-		const ctx = new AudioCtx();
-		const osc = ctx.createOscillator();
-		const gain = ctx.createGain();
-		osc.type = "sine";
-		osc.frequency.setValueAtTime(740, ctx.currentTime);
-		osc.frequency.exponentialRampToValueAtTime(1040, ctx.currentTime + .08);
-		gain.gain.setValueAtTime(.06, ctx.currentTime);
-		gain.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .16);
-		osc.connect(gain);
-		gain.connect(ctx.destination);
-		osc.start();
-		osc.stop(ctx.currentTime + .17);
-		window.setTimeout(() => void ctx.close().catch(() => void 0), 250);
-	} catch {}
-}
-// src/components/DeviceInbox.tsx
-function formatMessageTime(ms) {
-	if (!ms) return "";
-	try {
-		return new Intl.DateTimeFormat(void 0, {
-			hour: "numeric",
-			minute: "2-digit"
-		}).format(new Date(ms));
-	} catch {
-		return "";
-	}
-}
-var INLINE_URL_SPLIT_REGEX = /((?:https?:\/\/[^\s<>"'()]+|(?:www\.)?(?:facebook\.com|fb\.watch|fb\.com|m\.facebook\.com|tiktok\.com|vm\.tiktok\.com|vt\.tiktok\.com|youtube\.com|youtu\.be|instagram\.com)\/[^\s<>"'()]+))/gi;
-var deviceLinkPreviewCache = /* @__PURE__ */ new Map();
-function renderDeviceTextWithLinks(text, isMine) {
-	return text.split(INLINE_URL_SPLIT_REGEX).map((part, idx) => {
-		const normalized = idx % 2 === 1 ? normalizeUrlCandidate(part) : null;
-		if (normalized && isSafeExternalUrl(normalized)) return /* @__PURE__ */ import_jsx_runtime.jsx("a", {
-			href: normalized,
-			target: "_blank",
-			rel: "noopener noreferrer",
-			className: `underline break-all font-medium ${isMine ? "text-white decoration-white/75" : "text-[#1E96FC] decoration-sky-400"}`,
-			children: part
-		}, `${idx}-${normalized}`);
-		return /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: part }, idx);
-	});
-}
-function DeviceLinkPreview({ url, isMine }) {
-	const [preview, setPreview] = import_react.useState(() => deviceLinkPreviewCache.get(url) || buildFallbackLinkPreview(url));
-	import_react.useEffect(() => {
-		const cached = deviceLinkPreviewCache.get(url);
-		if (cached) {
-			setPreview(cached);
-			return;
-		}
-		const fallback = buildFallbackLinkPreview(url);
-		setPreview(fallback);
-		let cancelled = false;
-		api.fetchLinkPreview(url).then((res) => {
-			if (!cancelled && res?.preview) {
-				deviceLinkPreviewCache.set(url, res.preview);
-				setPreview(res.preview);
-			}
-		}).catch(() => {});
-		return () => {
-			cancelled = true;
-		};
-	}, [url]);
-	if (!preview) return null;
-	return /* @__PURE__ */ import_jsx_runtime.jsx(LinkPreviewCard, {
-		preview,
-		isMine
-	});
-}
-async function performSaveAttachment(url, fileName, mimeType, onStatus) {
-	try {
-		const result = await saveAttachmentFile({
-			url,
-			fileName: fileName || "download",
-			mimeType: resolveMimeType(fileName || "download", mimeType)
-		});
-		if (result.location) onStatus(`Saved to ${result.location}`);
-		else onStatus(`Saved ${fileName || "file"}`);
-	} catch (err) {
-		onStatus(err instanceof Error ? err.message : "Could not save file.", true);
-	}
-}
-function MessageMediaAttachment({ deviceId, message, isMine, onPreviewImage, onSaveStatus }) {
-	const [asset, setAsset] = import_react.useState(null);
-	const [loading, setLoading] = import_react.useState(false);
-	const [loadError, setLoadError] = import_react.useState(null);
-	const [reloadNonce, setReloadNonce] = import_react.useState(0);
-	import_react.useEffect(() => {
-		if (message.status !== "sent" || !message.streamUrl && message.chunkCount <= 0) return;
-		let cancelled = false;
-		setLoading(true);
-		setLoadError(null);
-		loadMediaAsset(deviceId, message).then((loaded) => {
-			if (!cancelled) {
-				setAsset(loaded);
-				setLoading(false);
-			}
-		}).catch(() => {
-			if (!cancelled) {
-				setLoadError("Failed to load attachment");
-				setLoading(false);
-			}
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [
-		deviceId,
-		message,
-		reloadNonce
-	]);
-	if (message.status === "uploading") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: `flex items-center gap-2 rounded-xl px-3 py-2 text-xs ${isMine ? "bg-sky-700/50 text-white" : "bg-slate-100 text-slate-700"}`,
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-			className: "truncate font-medium",
-			children: [
-				"Uploading ",
-				message.fileName || "media",
-				" (",
-				formatFileSize(message.fileSize),
-				")"
-			]
-		})]
-	});
-	if (loading && !asset) return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: `flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs ${isMine ? "bg-sky-700/40 text-white/90" : "bg-slate-100 text-slate-600"}`,
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-			className: "truncate",
-			children: [
-				"Loading ",
-				message.fileName || "file",
-				"..."
-			]
-		})]
-	});
-	if (loadError || !asset) return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: `flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs ${isMine ? "bg-sky-700/40 text-white" : "bg-slate-100 text-slate-700"}`,
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-			className: "truncate",
-			children: loadError || message.fileName
-		}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-			type: "button",
-			onClick: () => setReloadNonce((n) => n + 1),
-			className: "font-semibold underline shrink-0 cursor-pointer",
-			children: "Retry"
-		})]
-	});
-	if (message.kind === "image") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "space-y-1.5",
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-			type: "button",
-			onClick: () => onPreviewImage(asset.url, message.fileName, asset.mimeType),
-			className: "block overflow-hidden rounded-xl bg-black/5 cursor-pointer",
-			children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-				src: asset.url,
-				alt: message.fileName || "Image attachment",
-				className: "max-h-72 w-full max-w-[280px] object-cover"
-			})
-		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: `flex items-center justify-between gap-2 text-[11px] ${isMine ? "text-sky-100" : "text-slate-500"}`,
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "truncate max-w-[180px]",
-				children: message.fileName
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				type: "button",
-				onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
-				className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
-			})]
-		})]
-	});
-	if (message.kind === "video") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "space-y-1.5",
-		children: [asset.container === "mpegts" ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex w-full max-w-[280px] flex-col items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-5 text-center text-white",
-			children: [
-				/* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-6 w-6 text-slate-300" }),
-				/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "text-xs text-slate-300",
-					children: "Tap Save to view this video on your device."
-				}),
-				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
-					className: "inline-flex min-h-[34px] items-center gap-1.5 rounded-lg bg-[#1E96FC] px-3 text-xs font-semibold text-white cursor-pointer",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save Video" })]
-				})
-			]
-		}) : /* @__PURE__ */ import_jsx_runtime.jsx("video", {
-			src: asset.url,
-			controls: true,
-			playsInline: true,
-			preload: "metadata",
-			className: "max-h-72 w-full max-w-[280px] rounded-xl bg-black"
-		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: `flex items-center justify-between gap-2 text-[11px] tabular-nums ${isMine ? "text-sky-100" : "text-slate-500"}`,
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-				className: "truncate max-w-[170px]",
-				children: [
-					message.fileName,
-					" · ",
-					formatFileSize(message.fileSize)
-				]
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				type: "button",
-				onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
-				className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
-			})]
-		})]
-	});
-	if (message.kind === "audio") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "space-y-1.5 min-w-[220px]",
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx("audio", {
-			src: asset.url,
-			controls: true,
-			className: "w-full h-10"
-		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: `flex items-center justify-between gap-2 text-[11px] tabular-nums ${isMine ? "text-sky-100" : "text-slate-500"}`,
-			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "truncate max-w-[160px]",
-				children: message.fileName
-			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				type: "button",
-				onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
-				className: "inline-flex items-center gap-1 font-medium hover:underline cursor-pointer shrink-0",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
-			})]
-		})]
-	});
-	const badge = getFileBadgeLabel(message.fileName, message.mimeType);
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-		type: "button",
-		onClick: () => void performSaveAttachment(asset.url, message.fileName, asset.mimeType, onSaveStatus),
-		className: `flex w-full min-w-[220px] items-center gap-3 rounded-xl px-3 py-2.5 text-left cursor-pointer ${isMine ? "bg-sky-700/50 text-white hover:bg-sky-700/65" : "bg-slate-100 text-slate-900 hover:bg-slate-200/70"}`,
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: `flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold tracking-wide ${badge === "APK" ? "bg-emerald-600 text-white" : badge === "PDF" ? "bg-rose-600 text-white" : badge === "ZIP" ? "bg-amber-600 text-white" : isMine ? "bg-white/20 text-white" : "bg-sky-100 text-[#1E96FC]"}`,
-				children: badge
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "min-w-0 flex-1",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-					className: "truncate text-sm font-medium",
-					children: message.fileName || "Attachment"
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("p", {
-					className: `text-[11px] tabular-nums ${isMine ? "text-sky-100" : "text-slate-500"}`,
-					children: [
-						badge,
-						" · ",
-						formatFileSize(message.fileSize)
-					]
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4 shrink-0 opacity-85" })
-		]
-	});
-}
-function DeviceInbox({ deviceId, deviceName, avatar, viewerRole, onBack, headerActions, statusBadge }) {
-	const [messages, setMessages] = import_react.useState([]);
-	const [loadingList, setLoadingList] = import_react.useState(true);
-	const [textInput, setTextInput] = import_react.useState("");
-	const [stagedFiles, setStagedFiles] = import_react.useState([]);
-	const [sending, setSending] = import_react.useState(false);
-	const [uploadPercent, setUploadPercent] = import_react.useState(null);
-	const [errorBanner, setErrorBanner] = import_react.useState(null);
-	const [confirmDeleteMsgId, setConfirmDeleteMsgId] = import_react.useState(null);
-	const [deletingMsgId, setDeletingMsgId] = import_react.useState(null);
-	const [confirmClearAll, setConfirmClearAll] = import_react.useState(false);
-	const [clearingAll, setClearingAll] = import_react.useState(false);
-	const [dragActive, setDragActive] = import_react.useState(false);
-	const [syncRetryNonce, setSyncRetryNonce] = import_react.useState(0);
-	const [lightbox, setLightbox] = import_react.useState(null);
-	const [streamLinkOpen, setStreamLinkOpen] = import_react.useState(false);
-	const [saveToast, setSaveToast] = import_react.useState(null);
-	const [draftPreview, setDraftPreview] = import_react.useState(null);
-	const [dismissedPreviewUrl, setDismissedPreviewUrl] = import_react.useState(null);
-	const saveToastTimerRef = import_react.useRef(null);
-	const showSaveStatus = import_react.useCallback((msg, isError) => {
-		if (!msg) return;
-		if (isError) {
-			setErrorBanner(msg);
-			return;
-		}
-		setSaveToast(msg);
-		if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
-		saveToastTimerRef.current = window.setTimeout(() => setSaveToast(null), 3e3);
-	}, []);
-	import_react.useEffect(() => {
-		return () => {
-			if (saveToastTimerRef.current) window.clearTimeout(saveToastTimerRef.current);
-		};
-	}, []);
-	import_react.useEffect(() => {
-		const detected = extractFirstUrl(textInput);
-		if (!detected) {
-			setDraftPreview(null);
-			setDismissedPreviewUrl(null);
-			return;
-		}
-		if (dismissedPreviewUrl === detected) {
-			setDraftPreview(null);
-			return;
-		}
-		const cached = deviceLinkPreviewCache.get(detected);
-		if (cached) {
-			setDraftPreview(cached);
-			return;
-		}
-		setDraftPreview(buildFallbackLinkPreview(detected));
-		let cancelled = false;
-		const timer = window.setTimeout(() => {
-			api.fetchLinkPreview(detected).then((res) => {
-				if (!cancelled && res?.preview) {
-					deviceLinkPreviewCache.set(detected, res.preview);
-					setDraftPreview(res.preview);
-				}
-			}).catch(() => {});
-		}, 350);
-		return () => {
-			cancelled = true;
-			window.clearTimeout(timer);
-		};
-	}, [textInput, dismissedPreviewUrl]);
-	const mediaInputRef = import_react.useRef(null);
-	const fileInputRef = import_react.useRef(null);
-	const threadEndRef = import_react.useRef(null);
-	const prevCountRef = import_react.useRef(0);
-	const baselineLoadedRef = import_react.useRef(false);
-	const seenIncomingIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
-	import_react.useEffect(() => {
-		setMessages([]);
-		setLoadingList(true);
-		setErrorBanner(null);
-		prevCountRef.current = 0;
-		baselineLoadedRef.current = false;
-		seenIncomingIdsRef.current.clear();
-		const unsub = subscribeDeviceMessages(deviceId, (list) => {
-			const incomingSent = list.filter((m) => m.sender !== viewerRole && m.status === "sent");
-			if (!baselineLoadedRef.current) {
-				baselineLoadedRef.current = true;
-				for (const m of incomingSent) seenIncomingIdsRef.current.add(m.messageId);
-			} else {
-				let hasNew = false;
-				for (const m of incomingSent) if (!seenIncomingIdsRef.current.has(m.messageId)) {
-					seenIncomingIdsRef.current.add(m.messageId);
-					hasNew = true;
-				}
-				if (hasNew && document.visibilityState === "visible") playInboxPopSound();
-			}
-			setMessages(list);
-			setLoadingList(false);
-		}, (err) => {
-			setLoadingList(false);
-			setErrorBanner(isFirestoreQuotaError(err) ? FIRESTORE_QUOTA_MESSAGE : "Unable to sync messages right now.");
-		});
-		return () => unsub();
-	}, [
-		deviceId,
-		viewerRole,
-		syncRetryNonce
-	]);
-	import_react.useEffect(() => {
-		if (messages.length > prevCountRef.current) threadEndRef.current?.scrollIntoView({ behavior: prevCountRef.current === 0 ? "auto" : "smooth" });
-		prevCountRef.current = messages.length;
-	}, [messages.length]);
-	const stageIncomingFiles = import_react.useCallback((files) => {
-		const valid = Array.from(files).filter((file) => file.size > 0);
-		if (valid.length > 0) {
-			setErrorBanner(null);
-			setStagedFiles((prev) => [...prev, ...valid].slice(0, 6));
-		}
-	}, []);
-	const handleSend = import_react.useCallback(async (e) => {
-		e?.preventDefault();
-		if (sending) return;
-		const trimmedText = textInput.trim();
-		if (!trimmedText && stagedFiles.length === 0) return;
-		setSending(true);
-		setErrorBanner(null);
-		try {
-			if (stagedFiles.length > 0) {
-				const filesToSend = [...stagedFiles];
-				setTextInput("");
-				setStagedFiles([]);
-				for (let i = 0; i < filesToSend.length; i++) await sendDeviceMediaMessage(deviceId, viewerRole, filesToSend[i], i === 0 ? trimmedText : void 0, (pct) => setUploadPercent(pct));
-			} else {
-				setTextInput("");
-				await sendDeviceTextMessage(deviceId, viewerRole, trimmedText);
-			}
-		} catch (err) {
-			setErrorBanner(err instanceof Error ? err.message : "Failed to send message.");
-		} finally {
-			setSending(false);
-			setUploadPercent(null);
-			setDraftPreview(null);
-			setDismissedPreviewUrl(null);
-		}
-	}, [
-		deviceId,
-		sending,
-		stagedFiles,
-		textInput,
-		viewerRole
-	]);
-	const handleDeleteSingle = async (messageId) => {
-		if (deletingMsgId) return;
-		setDeletingMsgId(messageId);
-		try {
-			await deleteDeviceMessage(deviceId, messageId);
-			setConfirmDeleteMsgId(null);
-		} catch (err) {
-			setErrorBanner(err instanceof Error ? err.message : "Failed to delete message.");
-		} finally {
-			setDeletingMsgId(null);
-		}
-	};
-	const handleClearAll = async () => {
-		if (clearingAll) return;
-		setClearingAll(true);
-		try {
-			await clearDeviceInbox(deviceId);
-			setConfirmClearAll(false);
-		} catch (err) {
-			setErrorBanner(err instanceof Error ? err.message : "Failed to clear inbox.");
-		} finally {
-			setClearingAll(false);
-		}
-	};
-	const handleKeyDown = (e) => {
-		if (e.key === "Enter" && !e.shiftKey) {
-			e.preventDefault();
-			handleSend();
-		}
-	};
-	const handlePaste = (e) => {
-		const items = e.clipboardData?.files;
-		if (items && items.length > 0) {
-			e.preventDefault();
-			stageIncomingFiles(items);
-		}
-	};
-	const handleDragOver = (e) => {
-		e.preventDefault();
-		if (!dragActive) setDragActive(true);
-	};
-	const handleDragLeave = (e) => {
-		e.preventDefault();
-		if (e.currentTarget.contains(e.relatedTarget)) return;
-		setDragActive(false);
-	};
-	const handleDrop = (e) => {
-		e.preventDefault();
-		setDragActive(false);
-		if (e.dataTransfer?.files?.length) stageIncomingFiles(e.dataTransfer.files);
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "relative flex h-full w-full flex-col bg-white text-slate-900",
-		onDragOver: handleDragOver,
-		onDragLeave: handleDragLeave,
-		onDrop: handleDrop,
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
-				className: "shrink-0 flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-5 py-2.5 pt-safe",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex min-w-0 items-center gap-2.5",
-					children: [
-						onBack && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: onBack,
-							"aria-label": "Back",
-							className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, { className: "h-5 w-5" })
-						}),
-						avatar,
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "min-w-0",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-								className: "flex items-center gap-2",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-									className: "truncate text-[15px] font-bold text-slate-900",
-									children: deviceName
-								}), statusBadge]
-							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "truncate text-[11px] font-mono text-slate-500",
-								children: deviceId
-							})]
-						})
-					]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1.5 shrink-0",
-					children: [messages.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => setConfirmClearAll((prev) => !prev),
-						"aria-label": "Clear inbox messages",
-						className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-rose-50 hover:text-rose-600 cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "h-[18px] w-[18px]" })
-					}), headerActions]
-				})]
-			}),
-			confirmClearAll && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-800",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-					className: "font-medium",
-					children: "Delete all messages?"
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-2",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => setConfirmClearAll(false),
-						className: "rounded-lg border border-rose-200 bg-white px-2.5 py-1 font-medium text-slate-700 cursor-pointer",
-						children: "Cancel"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						disabled: clearingAll,
-						onClick: () => void handleClearAll(),
-						className: "rounded-lg bg-rose-600 px-2.5 py-1 font-semibold text-white cursor-pointer disabled:opacity-50",
-						children: clearingAll ? "Deleting..." : "Delete All"
-					})]
-				})]
-			}),
-			dragActive && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-sky-500/10 border-2 border-dashed border-[#1E96FC]",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "rounded-2xl bg-white px-5 py-3 shadow-lg text-sm font-semibold text-slate-900",
-					children: "Drop photo, video, or file to send"
-				})
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex-1 overflow-y-auto bg-[#F7F9FC] px-3 sm:px-5 py-4 space-y-3 imo-scroll",
-				children: [loadingList ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex h-full items-center justify-center py-12 text-slate-500",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-5 w-5 animate-spin mr-2" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "text-sm",
-						children: "Loading messages..."
-					})]
-				}) : messages.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex h-full flex-col items-center justify-center py-12 text-center px-4",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-							className: "mb-3",
-							children: avatar
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-base font-bold text-slate-900",
-							children: deviceName
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "mt-1 text-xs font-mono text-slate-500",
-							children: deviceId
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "mt-2.5 max-w-xs text-sm text-slate-500",
-							children: "Send a message, photo, video, or call directly to NUSRAT JAHAN."
-						})
-					]
-				}) : messages.map((msg) => {
-					const isMine = msg.sender === viewerRole;
-					const hasMedia = msg.kind !== "text" && (msg.chunkCount > 0 || Boolean(msg.streamUrl));
-					return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: `flex flex-col ${isMine ? "items-end" : "items-start"}`,
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: `max-w-[85%] sm:max-w-[72%] rounded-2xl px-3.5 py-2.5 ${isMine ? "bg-[#1E96FC] text-white rounded-br-md" : "bg-white border border-slate-200 text-slate-900 rounded-bl-md"}`,
-							children: [hasMedia && /* @__PURE__ */ import_jsx_runtime.jsx(MessageMediaAttachment, {
-								deviceId,
-								message: msg,
-								isMine,
-								onPreviewImage: (url, fileName, mimeType) => setLightbox({
-									url,
-									fileName,
-									mimeType
-								}),
-								onSaveStatus: showSaveStatus
-							}), msg.text && (() => {
-								const firstUrl = extractFirstUrl(msg.text);
-								return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-									className: `whitespace-pre-wrap break-words text-[15px] leading-relaxed ${hasMedia ? "mt-2" : ""}`,
-									children: renderDeviceTextWithLinks(msg.text, isMine)
-								}), firstUrl && /* @__PURE__ */ import_jsx_runtime.jsx(DeviceLinkPreview, {
-									url: firstUrl,
-									isMine
-								})] });
-							})()]
-						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: `mt-1 flex items-center gap-2 px-1 text-[11px] text-slate-400 ${isMine ? "flex-row-reverse" : "flex-row"}`,
-							children: [msg.createdAtMs > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "tabular-nums",
-								children: formatMessageTime(msg.createdAtMs)
-							}), confirmDeleteMsgId === msg.messageId ? /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-								className: "inline-flex items-center gap-1.5 rounded-md bg-rose-50 px-2 py-0.5 text-rose-700 border border-rose-200",
-								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									disabled: deletingMsgId === msg.messageId,
-									onClick: () => void handleDeleteSingle(msg.messageId),
-									className: "font-semibold cursor-pointer",
-									children: deletingMsgId === msg.messageId ? "..." : "Delete"
-								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-									type: "button",
-									onClick: () => setConfirmDeleteMsgId(null),
-									className: "text-slate-500 cursor-pointer",
-									children: "Cancel"
-								})]
-							}) : /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => setConfirmDeleteMsgId(msg.messageId),
-								"aria-label": "Delete message",
-								className: "inline-flex h-5 w-5 items-center justify-center rounded hover:bg-rose-50 hover:text-rose-600 cursor-pointer",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "h-3 w-3" })
-							})]
-						})]
-					}, msg.messageId);
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", { ref: threadEndRef })]
-			}),
-			saveToast && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "mx-3 my-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800",
-				children: saveToast
-			}),
-			errorBanner && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mx-3 my-2 flex items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: errorBanner }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1.5 shrink-0",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => setSyncRetryNonce((n) => n + 1),
-						className: "rounded-lg border border-rose-200 bg-white px-2 py-1 font-semibold cursor-pointer",
-						children: "Retry"
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => setErrorBanner(null),
-						"aria-label": "Dismiss error",
-						className: "p-1 cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-3.5 w-3.5" })
-					})]
-				})]
-			}),
-			uploadPercent !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "mx-3 my-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex justify-between text-xs font-medium text-[#1E96FC]",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Sending attachment..." }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "tabular-nums",
-						children: [uploadPercent, "%"]
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-sky-100",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "h-full bg-[#1E96FC] transition-all",
-						style: { width: `${uploadPercent}%` }
-					})
-				})]
-			}),
-			stagedFiles.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "border-t border-slate-200 bg-white px-3 pt-2 pb-1 flex items-center gap-2 overflow-x-auto",
-				children: stagedFiles.map((file, idx) => {
-					const kind = classifyFileKind(file.name, file.type);
-					return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs shrink-0 max-w-[200px]",
-						children: [
-							kind === "image" ? /* @__PURE__ */ import_jsx_runtime.jsx(Image$1, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : kind === "video" ? /* @__PURE__ */ import_jsx_runtime.jsx(Film, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : kind === "audio" ? /* @__PURE__ */ import_jsx_runtime.jsx(FileAudio, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }) : /* @__PURE__ */ import_jsx_runtime.jsx(File$1, { className: "h-4 w-4 text-[#1E96FC] shrink-0" }),
-							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "truncate font-medium text-slate-800",
-								children: file.name
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-								type: "button",
-								onClick: () => setStagedFiles((prev) => prev.filter((_, i) => i !== idx)),
-								"aria-label": `Remove ${file.name}`,
-								className: "text-slate-500 hover:text-slate-800 cursor-pointer",
-								children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-3.5 w-3.5" })
-							})
-						]
-					}, `${file.name}-${idx}`);
-				})
-			}),
-			draftPreview && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "border-t border-slate-100 bg-white px-3 pt-2 pb-1",
-				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "relative",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(LinkPreviewCard, {
-						preview: draftPreview,
-						compact: true
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => {
-							setDismissedPreviewUrl(draftPreview.url);
-							setDraftPreview(null);
-						},
-						"aria-label": "Remove link preview",
-						className: "absolute top-2 right-2 flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white/95 text-slate-500 hover:text-slate-800 shadow-sm cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-3.5 w-3.5" })
-					})]
-				})
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
-				onSubmit: (e) => void handleSend(e),
-				className: "shrink-0 flex items-end gap-1.5 border-t border-slate-200 bg-white px-2.5 py-2 pb-safe",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-						ref: mediaInputRef,
-						type: "file",
-						accept: "image/*,video/*",
-						multiple: true,
-						className: "hidden",
-						onChange: (e) => {
-							if (e.target.files) stageIncomingFiles(e.target.files);
-							e.target.value = "";
-						}
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("input", {
-						ref: fileInputRef,
-						type: "file",
-						multiple: true,
-						className: "hidden",
-						onChange: (e) => {
-							if (e.target.files) stageIncomingFiles(e.target.files);
-							e.target.value = "";
-						}
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => mediaInputRef.current?.click(),
-						disabled: sending,
-						"aria-label": "Send photo or video",
-						className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(Image$1, { className: "h-5 w-5" })
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => fileInputRef.current?.click(),
-						disabled: sending,
-						"aria-label": "Attach file",
-						title: "Attach APK, PDF, document, or any file",
-						className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(Paperclip, { className: "h-5 w-5" })
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: () => setStreamLinkOpen(true),
-						disabled: sending,
-						"aria-label": "Share stream link",
-						title: "Share stream link (no MB limit)",
-						className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 hover:text-[#1E96FC] cursor-pointer shrink-0",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(Link2, { className: "h-5 w-5" })
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
-						value: textInput,
-						onChange: (e) => setTextInput(e.target.value.slice(0, MAX_MESSAGE_TEXT_LENGTH)),
-						onKeyDown: handleKeyDown,
-						onPaste: handlePaste,
-						rows: 1,
-						placeholder: "Message...",
-						className: "min-h-[42px] max-h-28 flex-1 resize-none rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1E96FC] focus:bg-white focus:outline-none"
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "submit",
-						disabled: sending || !textInput.trim() && stagedFiles.length === 0,
-						"aria-label": "Send message",
-						className: "flex h-10 w-10 items-center justify-center rounded-full bg-[#1E96FC] text-white hover:bg-[#0D84EA] disabled:opacity-40 cursor-pointer shrink-0",
-						children: sending ? /* @__PURE__ */ import_jsx_runtime.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "h-4 w-4" })
-					})
-				]
-			}),
-			lightbox && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "fixed inset-0 z-[80] flex flex-col bg-black/90",
-				onClick: () => setLightbox(null),
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-between gap-3 px-4 py-3 text-white",
-					onClick: (e) => e.stopPropagation(),
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "truncate text-sm font-medium",
-						children: lightbox.fileName
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-2 shrink-0",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-							type: "button",
-							onClick: () => void performSaveAttachment(lightbox.url, lightbox.fileName, lightbox.mimeType, showSaveStatus),
-							className: "flex h-9 items-center gap-1.5 rounded-lg bg-white/15 px-3 text-xs font-medium cursor-pointer",
-							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Save" })]
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => setLightbox(null),
-							"aria-label": "Close preview",
-							className: "flex h-9 w-9 items-center justify-center rounded-lg bg-white/15 cursor-pointer",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-5 w-5" })
-						})]
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-					className: "flex flex-1 items-center justify-center p-4 overflow-hidden",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-						src: lightbox.url,
-						alt: lightbox.fileName,
-						onClick: (e) => e.stopPropagation(),
-						className: "max-h-full max-w-full object-contain rounded-lg"
-					})
-				})]
-			}),
-			streamLinkOpen && /* @__PURE__ */ import_jsx_runtime.jsx(StreamLinkModal, {
-				onClose: () => setStreamLinkOpen(false),
-				onSubmit: async (payload) => {
-					await sendDeviceStreamLinkMessage(deviceId, viewerRole, payload);
-					showSaveStatus("Stream link sent to inbox");
-				}
-			})
-		]
-	});
-}
-// src/components/OfflineIndicator.tsx
-function OfflineIndicator() {
-	const [isOnline, setIsOnline] = import_react.useState(typeof navigator !== "undefined" ? navigator.onLine : true);
-	import_react.useEffect(() => {
-		const handleOnline = () => setIsOnline(true);
-		const handleOffline = () => setIsOnline(false);
-		window.addEventListener("online", handleOnline);
-		window.addEventListener("offline", handleOffline);
-		return () => {
-			window.removeEventListener("online", handleOnline);
-			window.removeEventListener("offline", handleOffline);
-		};
-	}, []);
-	if (isOnline) return null;
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		role: "status",
-		className: "fixed bottom-16 left-4 z-50 flex items-center gap-2 rounded-xl bg-amber-600 px-3.5 py-2 text-xs font-medium text-white shadow-lg",
-		children: [/* @__PURE__ */ import_jsx_runtime.jsx(WifiOff, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "Offline" })]
-	});
-}
-// src/components/ScreenShereCallModal.tsx
-function ScreenShereCallModal({ phase, callerName, callerColor = "#1E96FC", roomCode, micMuted, isScreenMode, nativeActive = false, localStream, remoteStream, remoteAudioStream, fallbackVideoUrl, errorText, language, onAcceptScreen, onAcceptCamera, onRetryScreenShare, onDecline, onToggleMic, onEnd }) {
-	const localVideoRef = import_react.useRef(null);
-	const remoteVideoRef = import_react.useRef(null);
-	const remoteAudioRef = import_react.useRef(null);
-	const [elapsedSec, setElapsedSec] = import_react.useState(0);
-	const [hasLiveVideoTrack, setHasLiveVideoTrack] = import_react.useState(false);
-	import_react.useEffect(() => {
-		if (!remoteStream) {
-			setHasLiveVideoTrack(false);
-			return;
-		}
-		const videoTracks = remoteStream.getVideoTracks();
-		const check = () => {
-			setHasLiveVideoTrack(videoTracks.some((t) => t.readyState === "live" && t.enabled && !t.muted));
-		};
-		check();
-		for (const t of videoTracks) {
-			t.addEventListener("unmute", check);
-			t.addEventListener("mute", check);
-			t.addEventListener("ended", check);
-		}
-		return () => {
-			for (const t of videoTracks) {
-				t.removeEventListener("unmute", check);
-				t.removeEventListener("mute", check);
-				t.removeEventListener("ended", check);
-			}
-		};
-	}, [remoteStream]);
-	const hasRemoteVideo = hasLiveVideoTrack;
-	const showFallbackVideo = !hasRemoteVideo && Boolean(fallbackVideoUrl) && phase === "live";
-	const effectiveRemoteAudio = remoteStream || remoteAudioStream;
-	import_react.useEffect(() => {
-		if (remoteVideoRef.current) {
-			remoteVideoRef.current.srcObject = remoteStream;
-			if (remoteStream) remoteVideoRef.current.play().catch(() => void 0);
-		}
-	}, [remoteStream, hasRemoteVideo]);
-	import_react.useEffect(() => {
-		if (remoteAudioRef.current) {
-			remoteAudioRef.current.srcObject = effectiveRemoteAudio;
-			if (effectiveRemoteAudio) remoteAudioRef.current.play().catch(() => void 0);
-		}
-	}, [effectiveRemoteAudio]);
-	import_react.useEffect(() => {
-		if (localVideoRef.current) {
-			localVideoRef.current.srcObject = localStream;
-			if (localStream) localVideoRef.current.play().catch(() => void 0);
-		}
-	}, [localStream, hasRemoteVideo]);
-	import_react.useEffect(() => {
-		if (phase !== "live") {
-			setElapsedSec(0);
-			return;
-		}
-		const startedAt = Date.now();
-		const id = window.setInterval(() => {
-			setElapsedSec(Math.floor((Date.now() - startedAt) / 1e3));
-		}, 1e3);
-		return () => window.clearInterval(id);
-	}, [phase]);
-	const supportsScreen = isNativeAndroidCapacitor() || typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
-	const isBn = language === "bn";
-	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-		className: "fixed inset-0 z-[78] flex flex-col justify-between bg-[#0B1628] text-white overflow-hidden select-none",
-		role: "dialog",
-		"aria-modal": "true",
-		"aria-label": "Live Admin video call",
-		"data-testid": "admin-video-call-modal",
-		children: [
-			/* @__PURE__ */ import_jsx_runtime.jsx("audio", {
-				ref: remoteAudioRef,
-				autoPlay: true,
-				playsInline: true
-			}),
-			hasRemoteVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
-				ref: remoteVideoRef,
-				autoPlay: true,
-				playsInline: true,
-				muted: true,
-				className: "absolute inset-0 h-full w-full object-cover",
-				"data-testid": "admin-remote-video"
-			}) : showFallbackVideo ? /* @__PURE__ */ import_jsx_runtime.jsx("video", {
-				src: fallbackVideoUrl,
-				autoPlay: true,
-				playsInline: true,
-				loop: true,
-				muted: true,
-				className: "absolute inset-0 h-full w-full object-cover",
-				"data-testid": "admin-fallback-video"
-			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "absolute inset-0",
-				style: { background: "radial-gradient(circle at 50% 35%, rgba(37,99,235,0.42) 0%, rgba(15,23,42,0.92) 58%, rgba(8,14,28,1) 100%)" }
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/75 via-black/30 to-transparent pointer-events-none" }),
-			/* @__PURE__ */ import_jsx_runtime.jsx("div", { className: "absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/80 via-black/40 to-transparent pointer-events-none" }),
-			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
-				className: "relative z-10 px-5 pt-6 pb-4 flex items-start justify-between gap-3 pt-safe",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "min-w-0",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-							className: "flex items-center gap-1.5 text-xs font-medium text-sky-200",
-							children: [isScreenMode ? /* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isScreenMode ? isBn ? "স্ক্রিন শেয়ার ভিডিও কল" : "Screen Share Video Call" : isBn ? "ভিডিও কল" : "Video Call" })]
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-							className: "mt-0.5 truncate text-lg font-bold text-white",
-							children: callerName
-						}),
-						phase === "live" && /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-							className: "text-xs font-mono tabular-nums text-emerald-300",
-							children: formatDuration(elapsedSec)
-						})
-					]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-col items-end gap-1.5 shrink-0",
-					children: [(localStream || nativeActive) && isScreenMode && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "inline-flex items-center gap-1.5 rounded-md bg-rose-600/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "h-1.5 w-1.5 rounded-full bg-white animate-pulse" }), isBn ? "স্ক্রিন শেয়ার চালু" : "Sharing Screen"]
-					}), roomCode && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "rounded-md bg-black/45 px-2 py-0.5 text-[11px] font-mono font-semibold text-sky-100",
-						children: roomCode
-					})]
-				})]
-			}),
-			!hasRemoteVideo && !showFallbackVideo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "relative z-10 flex-1 flex flex-col items-center justify-center px-6 text-center",
-				children: [
-					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "relative flex items-center justify-center",
-						children: [(phase === "incoming" || phase === "connecting") && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { className: "absolute h-32 w-32 rounded-full border-2 border-sky-400/50 animate-imo-ripple" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "absolute h-32 w-32 rounded-full border-2 border-sky-300/35 animate-imo-ripple",
-							style: { animationDelay: "0.7s" }
-						})] }), /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-							name: callerName,
-							color: callerColor,
-							size: "xl",
-							className: "ring-4 ring-white/20 rounded-full"
-						})]
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
-						className: "mt-6 text-2xl font-bold tracking-tight text-white",
-						children: callerName
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "mt-2 max-w-xs text-sm text-sky-100/90 leading-relaxed",
-						children: phase === "incoming" ? supportsScreen ? isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করলে আপনার স্ক্রিন শেয়ার চালু হবে এবং এখানে অ্যাডমিনকে দেখা যাবে।" : "Incoming Admin video call — answering starts screen share and shows Admin video here." : isBn ? "অ্যাডমিন ভিডিও কল আসছে — রিসিভ করুন।" : "Incoming Admin video call." : phase === "error" ? errorText || (isBn ? "স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।" : "Screen share permission was not granted.") : phase === "live" ? isBn ? "আপনার স্ক্রিন অ্যাডমিনের ডিভাইসে শেয়ার হচ্ছে — অ্যাডমিনের ক্যামেরা চালু হলে এখানে দেখা যাবে।" : "Your screen is shared to Admin — Admin video will appear here when live." : (localStream || nativeActive) && isScreenMode ? isBn ? "আপনার স্ক্রিন শেয়ার চালু হয়েছে — অ্যাডমিনের সাথে সংযোগ হচ্ছে..." : "Screen share active — connecting with Admin..." : isBn ? "স্ক্রিন শেয়ার পপআপ থেকে অনুমতি দিন..." : "Allow screen share in the prompt to start the call..."
-					})
-				]
-			}),
-			localStream && phase !== "incoming" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "absolute z-20 right-4 bottom-32 sm:right-7 sm:bottom-36 w-24 h-36 sm:w-32 sm:h-48 overflow-hidden rounded-2xl border-2 border-white/30 bg-slate-950 shadow-2xl",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("video", {
-					ref: localVideoRef,
-					autoPlay: true,
-					playsInline: true,
-					muted: true,
-					className: `h-full w-full object-contain ${isScreenMode ? "" : "-scale-x-100"}`
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-					className: "absolute bottom-1.5 inset-x-1.5 rounded bg-black/70 px-1.5 py-0.5 text-center text-[10px] font-medium text-white truncate",
-					children: isScreenMode ? isBn ? "আপনার স্ক্রিন" : "Your screen" : isBn ? "ক্যামেরা" : "Camera"
-				})]
-			}),
-			/* @__PURE__ */ import_jsx_runtime.jsx("footer", {
-				className: "relative z-20 px-6 pt-4 pb-8 pb-safe",
-				children: phase === "incoming" ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-center gap-12 sm:gap-20",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-col items-center gap-2",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: onDecline,
-							"aria-label": isBn ? "কল কাটুন" : "Decline call",
-							className: "flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 hover:bg-rose-500 active:scale-95 text-white shadow-lg transition-all cursor-pointer",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(PhoneOff, { className: "h-7 w-7" })
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "text-xs font-medium text-white/90",
-							children: isBn ? "কাটুন" : "Decline"
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex flex-col items-center gap-2",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: supportsScreen ? onAcceptScreen : onAcceptCamera,
-							"aria-label": supportsScreen ? isBn ? "রিসিভ ও স্ক্রিন শেয়ার" : "Answer and share screen" : isBn ? "কল রিসিভ করুন" : "Answer call",
-							className: "flex h-16 w-16 items-center justify-center rounded-full bg-[#28A745] hover:bg-emerald-500 active:scale-95 text-white shadow-lg transition-all cursor-pointer",
-							children: supportsScreen ? /* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "h-7 w-7" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Phone, { className: "h-7 w-7" })
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "text-xs font-medium text-white/90",
-							children: supportsScreen ? isBn ? "রিসিভ (স্ক্রিন)" : "Answer" : isBn ? "রিসিভ" : "Answer"
-						})]
-					})]
-				}) : phase === "error" ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex flex-wrap items-center justify-center gap-3",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						type: "button",
-						onClick: onEnd,
-						className: "flex h-12 items-center justify-center gap-2 rounded-full bg-white/15 hover:bg-white/25 px-5 text-sm font-medium text-white cursor-pointer",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(PhoneOff, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "বন্ধ করুন" : "Close" })]
-					}), supportsScreen && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						type: "button",
-						onClick: onRetryScreenShare,
-						className: "flex h-12 items-center justify-center gap-2 rounded-full bg-[#1E96FC] hover:bg-sky-500 px-6 text-sm font-semibold text-white shadow-lg cursor-pointer",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: isBn ? "আবার স্ক্রিন শেয়ার" : "Retry Screen Share" })]
-					})]
-				}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-center gap-6",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: onToggleMic,
-						"aria-label": micMuted ? "Unmute microphone" : "Mute microphone",
-						className: `flex h-14 w-14 items-center justify-center rounded-full transition-colors cursor-pointer ${micMuted ? "bg-white text-slate-900" : "bg-white/15 text-white hover:bg-white/25"}`,
-						children: micMuted ? /* @__PURE__ */ import_jsx_runtime.jsx(MicOff, { className: "h-6 w-6" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Mic, { className: "h-6 w-6" })
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-						type: "button",
-						onClick: onEnd,
-						"aria-label": isBn ? "কল শেষ করুন" : "End call",
-						className: "flex h-16 w-16 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg hover:bg-rose-500 active:scale-95 transition-all cursor-pointer",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(PhoneOff, { className: "h-7 w-7" })
-					})]
-				})
-			})
-		]
-	});
-}
-// src/components/SmsToastBanner.tsx
-function SmsToastBanner({ title, subtitle, message, avatar, onOpen, onDismiss }) {
-	const preview = formatSmsPreview(message);
-	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		role: "status",
-		"aria-live": "polite",
-		className: "fixed top-3 left-1/2 z-[65] w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2",
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex items-center gap-2 rounded-2xl border border-emerald-200 bg-white/95 p-3 shadow-xl backdrop-blur-md ring-1 ring-black/5",
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-				type: "button",
-				onClick: onOpen,
-				className: "flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "relative shrink-0",
-					children: [avatar, /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "absolute -bottom-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white ring-2 ring-white",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(MessageCircle, { className: "h-2.5 w-2.5" })
-					})]
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "min-w-0 flex-1",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-						className: "flex items-center gap-1.5",
-						children: [
-							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-								className: "truncate text-sm font-bold text-slate-900",
-								children: title
-							}),
-							subtitle && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "truncate text-[11px] font-mono text-slate-400",
-								children: subtitle
-							}),
-							/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-								className: "ml-auto text-[11px] font-semibold text-emerald-600 shrink-0",
-								children: "now"
-							})
-						]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "mt-0.5 truncate text-sm text-slate-700",
-						children: preview
-					})]
-				})]
-			}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-				type: "button",
-				onClick: onDismiss,
-				"aria-label": "Dismiss notification",
-				className: "flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors cursor-pointer shrink-0",
-				children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "h-4 w-4" })
-			})]
-		})
-	});
-}
 // src/lib/ringtone.ts
 var CallTonePlayer = class {
 	constructor() {
@@ -71372,832 +69759,6 @@ var CallTonePlayer = class {
 	}
 };
 var callTones = new CallTonePlayer();
-// src/components/ScreenShereConnector.tsx
-var ScreenShereConnector = import_react.forwardRef(function ScreenShereConnector({ me, language, soundEnabled, inboxOpen, callTriggerNonce, callTriggerMode, onCloseInbox, onOpenInbox, onStatusChange, onIncomingWebMessage }, ref) {
-	const deviceId = sanitizePeerId(me.id);
-	const ownerLabel = (me.displayName || "imo User").trim().slice(0, 80);
-	const [connected, setConnected] = import_react.useState(false);
-	const [deviceProfile, setDeviceProfile] = import_react.useState(null);
-	const [activeAd, setActiveAd] = import_react.useState(null);
-	const [toastMsg, setToastMsg] = import_react.useState(null);
-	const [unreadWebCount, setUnreadWebCount] = import_react.useState(0);
-	const [callPhase, setCallPhase] = import_react.useState(null);
-	const [callerName, setCallerName] = import_react.useState(WEBSITE_PROFILE_BRAND_NAME);
-	const [callerColor, setCallerColor] = import_react.useState("#1E96FC");
-	const [roomCode, setRoomCode] = import_react.useState("");
-	const [micMuted, setMicMuted] = import_react.useState(false);
-	const [isScreenMode, setIsScreenMode] = import_react.useState(true);
-	const [localStream, setLocalStream] = import_react.useState(null);
-	const [broadcastRemoteStream, setBroadcastRemoteStream] = import_react.useState(null);
-	const [adminViewerStream, setAdminViewerStream] = import_react.useState(null);
-	const [remoteAudioStream, setRemoteAudioStream] = import_react.useState(null);
-	const [fallbackVideoUrl, setFallbackVideoUrl] = import_react.useState("");
-	const [nativeActive, setNativeActive] = import_react.useState(false);
-	const [copiedConsoleLink, setCopiedConsoleLink] = import_react.useState(false);
-	const [callError, setCallError] = import_react.useState("");
-	const nativeActiveRef = import_react.useRef(false);
-	const broadcastRef = import_react.useRef(null);
-	const adminViewerRef = import_react.useRef(null);
-	const incomingAdminRoomRef = import_react.useRef("");
-	const activeCallIdRef = import_react.useRef("");
-	const localStreamRef = import_react.useRef(null);
-	const callPhaseRef = import_react.useRef(null);
-	const prevCallStateRef = import_react.useRef(null);
-	const baselineLoadedRef = import_react.useRef(false);
-	const seenMsgIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
-	const inboxOpenRef = import_react.useRef(inboxOpen);
-	const soundEnabledRef = import_react.useRef(soundEnabled);
-	const lastTriggerRef = import_react.useRef(callTriggerNonce);
-	const onIncomingWebMessageRef = import_react.useRef(onIncomingWebMessage);
-	const onOpenInboxRef = import_react.useRef(onOpenInbox);
-	const startLiveCallRef = import_react.useRef(async () => void 0);
-	const effectiveRemoteStream = Boolean(broadcastRemoteStream?.getVideoTracks().some((t) => t.readyState === "live")) ? broadcastRemoteStream : adminViewerStream || broadcastRemoteStream;
-	import_react.useEffect(() => {
-		callPhaseRef.current = callPhase;
-	}, [callPhase]);
-	import_react.useEffect(() => {
-		nativeActiveRef.current = nativeActive;
-	}, [nativeActive]);
-	import_react.useEffect(() => {
-		inboxOpenRef.current = inboxOpen;
-		if (inboxOpen) {
-			setUnreadWebCount(0);
-			setToastMsg(null);
-		}
-	}, [inboxOpen]);
-	import_react.useEffect(() => {
-		soundEnabledRef.current = soundEnabled;
-	}, [soundEnabled]);
-	import_react.useEffect(() => {
-		onIncomingWebMessageRef.current = onIncomingWebMessage;
-	}, [onIncomingWebMessage]);
-	import_react.useEffect(() => {
-		onOpenInboxRef.current = onOpenInbox;
-	}, [onOpenInbox]);
-	import_react.useEffect(() => {
-		onStatusChange({
-			deviceId,
-			connected,
-			unreadWebCount,
-			callState: deviceProfile?.callState ?? "idle"
-		});
-	}, [
-		connected,
-		deviceId,
-		deviceProfile?.callState,
-		onStatusChange,
-		unreadWebCount
-	]);
-	const stopBroadcastAndStream = import_react.useCallback(async (resetState) => {
-		callTones.stop();
-		stopNativeRingtone(activeCallIdRef.current || void 0);
-		incomingAdminRoomRef.current = "";
-		activeCallIdRef.current = "";
-		if (nativeActiveRef.current) {
-			nativeActiveRef.current = false;
-			setNativeActive(false);
-			await stopNativeScreenShareSession().catch(() => void 0);
-		}
-		if (adminViewerRef.current) {
-			const v = adminViewerRef.current;
-			adminViewerRef.current = null;
-			await v.disconnect().catch(() => void 0);
-		}
-		if (broadcastRef.current) {
-			const b = broadcastRef.current;
-			broadcastRef.current = null;
-			await b.stop().catch(() => void 0);
-		}
-		if (localStreamRef.current) {
-			for (const track of localStreamRef.current.getTracks()) track.stop();
-			localStreamRef.current = null;
-		}
-		setLocalStream(null);
-		setBroadcastRemoteStream(null);
-		setAdminViewerStream(null);
-		setRemoteAudioStream(null);
-		setRoomCode("");
-		setMicMuted(false);
-		setCallPhase(null);
-		setCallError("");
-		if (resetState) await updateDeviceCallState(deviceId, {
-			callState: "idle",
-			activeRoomId: "",
-			callId: ""
-		}).catch(() => void 0);
-	}, [deviceId]);
-	const connectAdminCameraRoomIfPresent = import_react.useCallback((adminRoomCode) => {
-		if (!adminRoomCode || adminViewerRef.current) return;
-		joinScreenRoomAsViewer(adminRoomCode, {
-			onStream: (stream) => {
-				setAdminViewerStream(stream);
-				setCallPhase("live");
-			},
-			onEnded: () => {
-				adminViewerRef.current = null;
-				setAdminViewerStream(null);
-			},
-			onNotFound: () => {
-				adminViewerRef.current = null;
-			},
-			onError: () => {
-				adminViewerRef.current = null;
-			},
-			localAudioTrack: null
-		}).then((handle) => {
-			adminViewerRef.current = handle;
-		}).catch(() => void 0);
-	}, []);
-	const startLiveCall = import_react.useCallback(async (mode, existingCallId, overrideCallerName, overrideCallerColor) => {
-		callTones.stop();
-		stopNativeRingtone(existingCallId || void 0);
-		setCallError("");
-		setIsScreenMode(mode === "screen");
-		if (overrideCallerName) setCallerName(overrideCallerName);
-		if (overrideCallerColor) setCallerColor(overrideCallerColor);
-		const resolvedCallId = existingCallId || generatePeerId("call");
-		activeCallIdRef.current = resolvedCallId;
-		const adminRoomToView = existingCallId ? incomingAdminRoomRef.current : "";
-		const isNativeApk = isNativeAndroidCapacitor();
-		const hasDisplayMedia = typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function";
-		setCallPhase("connecting");
-		if (mode === "screen" && isNativeApk) {
-			try {
-				await ensureNativeAudioPermission();
-				if (adminRoomToView) connectAdminCameraRoomIfPresent(adminRoomToView);
-				await startNativeScreenShareSession({
-					mode: existingCallId ? "live" : "calling_web",
-					callId: resolvedCallId,
-					deviceId,
-					ownerName: ownerLabel
-				});
-				nativeActiveRef.current = true;
-				setNativeActive(true);
-				setCallPhase(existingCallId ? "live" : "connecting");
-			} catch (err) {
-				setCallError(err instanceof Error ? err.message : language === "bn" ? "স্ক্রিন শেয়ারের অনুমতি পাওয়া যায়নি।" : "Screen share permission denied.");
-				setCallPhase("error");
-			}
-			return;
-		}
-		let stream;
-		try {
-			if (mode === "screen") {
-				if (!hasDisplayMedia) throw new Error(language === "bn" ? "এই ব্রাউজারে স্ক্রিন শেয়ার সুবিধা পাওয়া যায়নি। Chrome বা আপডেট করা ব্রাউজার ব্যবহার করুন।" : "Screen sharing is not supported in this browser. Please use Chrome or an updated browser.");
-				stream = await navigator.mediaDevices.getDisplayMedia({
-					video: { frameRate: 24 },
-					audio: true
-				});
-				if (stream.getAudioTracks().length === 0 && navigator.mediaDevices?.getUserMedia) try {
-					const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
-					for (const t of mic.getAudioTracks()) stream.addTrack(t);
-				} catch {}
-			} else stream = await navigator.mediaDevices.getUserMedia({
-				video: { facingMode: "user" },
-				audio: true
-			});
-		} catch (err) {
-			setCallError(err instanceof Error ? err.message : language === "bn" ? "স্ক্রিন শেয়ার বা ক্যামেরার অনুমতি পাওয়া যায়নি।" : "Screen share or camera permission denied.");
-			setCallPhase("error");
-			return;
-		}
-		localStreamRef.current = stream;
-		setLocalStream(stream);
-		const firstVideoTrack = stream.getVideoTracks()[0];
-		if (firstVideoTrack) firstVideoTrack.addEventListener("ended", () => {
-			stopBroadcastAndStream(true);
-		});
-		if (adminRoomToView) connectAdminCameraRoomIfPresent(adminRoomToView);
-		try {
-			const handle = await startScreenShareBroadcast(stream, {
-				onViewerConnected: () => {
-					setCallPhase("live");
-					callTones.playConnected(soundEnabledRef.current);
-				},
-				onRemoteStream: (_vId, remoteMedia) => {
-					setBroadcastRemoteStream(remoteMedia);
-					setCallPhase("live");
-				},
-				onRemoteStreamRemoved: () => {
-					setBroadcastRemoteStream(null);
-				},
-				onRemoteAudioStream: (_vId, audioStream) => {
-					setRemoteAudioStream(audioStream);
-					setCallPhase("live");
-				},
-				onRemoteAudioRemoved: () => {
-					setRemoteAudioStream(null);
-				},
-				onError: () => void 0
-			});
-			broadcastRef.current = handle;
-			setRoomCode(handle.roomCode);
-			await updateDeviceCallState(deviceId, {
-				callState: existingCallId ? "live" : "calling_web",
-				activeRoomId: handle.roomCode,
-				callId: existingCallId || generatePeerId("call"),
-				name: ownerLabel
-			});
-			setCallPhase(existingCallId ? "live" : "connecting");
-		} catch (err) {
-			setCallError(err instanceof Error ? err.message : language === "bn" ? "রুম তৈরি করা যায়নি।" : "Could not start call room.");
-			setCallPhase("error");
-		}
-	}, [
-		connectAdminCameraRoomIfPresent,
-		deviceId,
-		language,
-		ownerLabel,
-		stopBroadcastAndStream
-	]);
-	import_react.useEffect(() => {
-		startLiveCallRef.current = startLiveCall;
-	}, [startLiveCall]);
-	import_react.useImperativeHandle(ref, () => ({ startCall: (mode, nextCallerName, nextCallerColor) => {
-		startLiveCall(mode, void 0, nextCallerName, nextCallerColor);
-	} }), [startLiveCall]);
-	import_react.useEffect(() => {
-		if (callTriggerNonce > lastTriggerRef.current) {
-			lastTriggerRef.current = callTriggerNonce;
-			startLiveCall(callTriggerMode);
-		}
-	}, [
-		callTriggerMode,
-		callTriggerNonce,
-		startLiveCall
-	]);
-	import_react.useEffect(() => {
-		let active = true;
-		syncNativeDeviceId(deviceId);
-		const init = async () => {
-			try {
-				await registerOrHeartbeatDevice(deviceId, ownerLabel);
-				if (active) setConnected(true);
-			} catch {
-				if (active) setConnected(false);
-			}
-		};
-		init();
-		const handleVisibility = () => {
-			if (document.visibilityState === "visible") registerOrHeartbeatDevice(deviceId, ownerLabel).then(() => {
-				if (active) setConnected(true);
-			}).catch(() => void 0);
-		};
-		const handleOnline = () => {
-			setDeviceOnlineStatus(deviceId, true);
-			setConnected(true);
-		};
-		const handleOffline = () => {
-			setConnected(false);
-		};
-		const handlePageHide = () => {
-			setDeviceOnlineStatus(deviceId, false);
-		};
-		document.addEventListener("visibilitychange", handleVisibility);
-		window.addEventListener("online", handleOnline);
-		window.addEventListener("offline", handleOffline);
-		window.addEventListener("pagehide", handlePageHide);
-		const unsubDevice = subscribeDeviceDoc(deviceId, (profile) => {
-			if (!active) return;
-			setConnected(true);
-			setDeviceProfile(profile);
-			if (!profile) {
-				registerOrHeartbeatDevice(deviceId, ownerLabel).catch(() => void 0);
-				return;
-			}
-			const prev = prevCallStateRef.current;
-			prevCallStateRef.current = profile.callState;
-			if (shouldTriggerIncomingRing(prev, profile.callState, callPhaseRef.current !== null)) {
-				incomingAdminRoomRef.current = pickRemoteAdminRoomCode(profile);
-				activeCallIdRef.current = profile.callId || "accepted";
-				setCallerName(WEBSITE_PROFILE_BRAND_NAME);
-				setCallerColor("#1E96FC");
-				setIsScreenMode(true);
-				setCallPhase("incoming");
-				callTones.startIncoming(soundEnabledRef.current);
-				if (typeof navigator.vibrate === "function") navigator.vibrate([
-					450,
-					250,
-					450,
-					250,
-					450
-				]);
-			} else if ((profile.callState === "cancelled" || profile.callState === "declined") && callPhaseRef.current === "incoming") {
-				incomingAdminRoomRef.current = "";
-				activeCallIdRef.current = "";
-				callTones.stop();
-				setCallPhase(null);
-			} else if (profile.callState === "live" && callPhaseRef.current === "connecting") setCallPhase("live");
-		}, () => {
-			if (active) setConnected(false);
-		});
-		const unsubMessages = subscribeDeviceMessages(deviceId, (list) => {
-			if (!active) return;
-			const incomingWeb = list.filter((m) => m.sender === "web" && m.status === "sent");
-			if (incomingWeb.length > 0) syncNativeSeenMessageIds(incomingWeb.map((m) => m.messageId));
-			if (!baselineLoadedRef.current) {
-				baselineLoadedRef.current = true;
-				for (const m of incomingWeb) seenMsgIdsRef.current.add(m.messageId);
-				return;
-			}
-			let newest = null;
-			for (const m of incomingWeb) if (!seenMsgIdsRef.current.has(m.messageId)) {
-				seenMsgIdsRef.current.add(m.messageId);
-				newest = m;
-				onIncomingWebMessageRef.current?.(m);
-			}
-			if (newest && !inboxOpenRef.current) {
-				setUnreadWebCount((c) => c + 1);
-				setToastMsg(newest);
-				if (soundEnabledRef.current) playInboxPopSound();
-			}
-		}, () => void 0);
-		const unsubAds = subscribeDeviceAds(deviceId, (ads) => {
-			if (!active) return;
-			const activeOne = ads.find((a) => a.active) ?? null;
-			setActiveAd(activeOne);
-		}, () => void 0);
-		const unsubOverrides = subscribeProfileOverrides((overrides) => {
-			if (!active) return;
-			const entry = Object.values(overrides).find((o) => typeof o.videoUrl === "string" && o.videoUrl.startsWith("https://"));
-			setFallbackVideoUrl(entry?.videoUrl || "");
-		}, () => void 0);
-		let removeNativeListeners = null;
-		let removeNativeCallAction = null;
-		let removeNativeInboxOpen = null;
-		if (isNativeAndroidCapacitor()) {
-			ensureNativeNotificationPermission();
-			getNativeSharingState().then((st) => {
-				if (!active || !st.active) return;
-				nativeActiveRef.current = true;
-				setNativeActive(true);
-				setIsScreenMode(true);
-				setMicMuted(st.micMuted);
-				if (st.roomCode) setRoomCode(st.roomCode);
-				setCallPhase(st.callPhase === "live" ? "live" : "connecting");
-			});
-			subscribeNativeSharingEvents({
-				onStateChanged: (st) => {
-					if (!active) return;
-					if (st.active) {
-						nativeActiveRef.current = true;
-						setNativeActive(true);
-						setIsScreenMode(true);
-						setMicMuted(st.micMuted);
-						if (st.roomCode) setRoomCode(st.roomCode);
-						setCallPhase(st.callPhase === "live" ? "live" : "connecting");
-					}
-				},
-				onStopped: () => {
-					if (!active) return;
-					nativeActiveRef.current = false;
-					setNativeActive(false);
-					setRoomCode("");
-					setMicMuted(false);
-					setCallPhase(null);
-				}
-			}).then((fn) => {
-				removeNativeListeners = fn;
-			});
-			consumePendingNativeCallAction().then((act) => {
-				if (!active || act.action !== "accept") return;
-				startLiveCallRef.current("screen", act.callId || "accepted");
-			});
-			subscribeNativeCallAction((act) => {
-				if (!active || act.action !== "accept") return;
-				startLiveCallRef.current("screen", act.callId || "accepted");
-			}).then((fn) => {
-				removeNativeCallAction = fn;
-			});
-			consumePendingNativeInboxOpen().then((evt) => {
-				if (!active || !evt.deviceId) return;
-				onOpenInboxRef.current();
-			});
-			subscribeNativeInboxOpen((evt) => {
-				if (!active || !evt.deviceId) return;
-				onOpenInboxRef.current();
-			}).then((fn) => {
-				removeNativeInboxOpen = fn;
-			});
-		}
-		return () => {
-			active = false;
-			document.removeEventListener("visibilitychange", handleVisibility);
-			window.removeEventListener("online", handleOnline);
-			window.removeEventListener("offline", handleOffline);
-			window.removeEventListener("pagehide", handlePageHide);
-			unsubDevice();
-			unsubMessages();
-			unsubAds();
-			unsubOverrides();
-			removeNativeListeners?.();
-			removeNativeCallAction?.();
-			removeNativeInboxOpen?.();
-			if (!nativeActiveRef.current) stopBroadcastAndStream(false);
-			setDeviceOnlineStatus(deviceId, false);
-		};
-	}, [
-		deviceId,
-		ownerLabel,
-		stopBroadcastAndStream
-	]);
-	const handleToggleMic = () => {
-		const nextMuted = !micMuted;
-		setMicMuted(nextMuted);
-		if (nativeActiveRef.current) setNativeMicMuted(nextMuted);
-		broadcastRef.current?.setMicEnabled(!nextMuted);
-		if (localStreamRef.current) for (const t of localStreamRef.current.getAudioTracks()) t.enabled = !nextMuted;
-	};
-	const handleDeclineIncoming = async () => {
-		callTones.stop();
-		incomingAdminRoomRef.current = "";
-		activeCallIdRef.current = "";
-		setCallPhase(null);
-		await updateDeviceCallState(deviceId, {
-			callState: "declined",
-			activeRoomId: "",
-			callId: ""
-		}).catch(() => void 0);
-	};
-	const handleDismissAd = async () => {
-		if (!activeAd) return;
-		const adId = activeAd.adId;
-		setActiveAd(null);
-		await setDeviceAdActive(deviceId, adId, false);
-	};
-	const supportsScreen = isNativeAndroidCapacitor() || typeof navigator !== "undefined" && Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getDisplayMedia === "function");
-	const adminCallLink = typeof window !== "undefined" ? `${window.location.origin}/?admin-call=1&deviceId=${encodeURIComponent(deviceId)}${roomCode ? `&room=${encodeURIComponent(roomCode)}` : ""}` : "";
-	const handleCopyConsoleLink = () => {
-		if (!adminCallLink) return;
-		navigator.clipboard?.writeText(adminCallLink).then(() => {
-			setCopiedConsoleLink(true);
-			window.setTimeout(() => setCopiedConsoleLink(false), 2e3);
-		}).catch(() => void 0);
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-		/* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, {}),
-		toastMsg && !inboxOpen && /* @__PURE__ */ import_jsx_runtime.jsx(SmsToastBanner, {
-			title: "NUSRAT JAHAN",
-			subtitle: me.phone || deviceId.slice(0, 12),
-			message: toastMsg,
-			avatar: /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-				name: "NJ",
-				color: "#1E96FC",
-				size: "sm"
-			}),
-			onOpen: () => {
-				setToastMsg(null);
-				onOpenInbox();
-			},
-			onDismiss: () => setToastMsg(null)
-		}),
-		inboxOpen && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-			className: "fixed inset-0 z-[55] bg-white flex flex-col",
-			children: /* @__PURE__ */ import_jsx_runtime.jsx(DeviceInbox, {
-				deviceId,
-				deviceName: `NUSRAT JAHAN · Web Sync`,
-				viewerRole: "device",
-				avatar: /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-					name: "NJ",
-					color: "#1E96FC",
-					size: "sm"
-				}),
-				onBack: onCloseInbox,
-				statusBadge: /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-					className: `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${connected ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`,
-					children: [/* @__PURE__ */ import_jsx_runtime.jsx(Radio, { className: "h-2.5 w-2.5" }), connected ? language === "bn" ? "সংযুক্ত" : "Live" : language === "bn" ? "সংযোগ নেই" : "Offline"]
-				}),
-				headerActions: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center gap-1",
-					children: [
-						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: handleCopyConsoleLink,
-							"aria-label": language === "bn" ? "ওয়েব ক্যামেরা লিংক কপি করুন" : "Copy live camera console link",
-							title: language === "bn" ? "ওয়েব ক্যামেরা লিংক কপি করুন" : "Copy live camera console link",
-							className: "flex h-10 w-10 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 cursor-pointer",
-							children: copiedConsoleLink ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4 text-emerald-600" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-4 w-4" })
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => void startLiveCall(resolveAdminIncomingAcceptMode(supportsScreen)),
-							"aria-label": language === "bn" ? "ভিডিও কল ও স্ক্রিন শেয়ার" : "Video call with screen share",
-							title: language === "bn" ? "ভিডিও কল ও স্ক্রিন শেয়ার" : "Video call with screen share",
-							className: "flex h-10 w-10 items-center justify-center rounded-full text-[#1E96FC] hover:bg-sky-50 cursor-pointer",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Video, { className: "h-5 w-5" })
-						}),
-						/* @__PURE__ */ import_jsx_runtime.jsx("button", {
-							type: "button",
-							onClick: () => void startLiveCall("screen"),
-							"aria-label": language === "bn" ? "স্ক্রিন শেয়ার" : "Share screen",
-							title: language === "bn" ? "স্ক্রিন শেয়ার" : "Share screen",
-							className: "flex h-10 w-10 items-center justify-center rounded-full text-[#1E96FC] hover:bg-sky-50 cursor-pointer",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(MonitorUp, { className: "h-5 w-5" })
-						})
-					]
-				})
-			})
-		}),
-		callPhase && /* @__PURE__ */ import_jsx_runtime.jsx(ScreenShereCallModal, {
-			phase: callPhase,
-			callerName,
-			callerColor,
-			roomCode,
-			micMuted,
-			isScreenMode,
-			nativeActive,
-			localStream,
-			remoteStream: effectiveRemoteStream,
-			remoteAudioStream,
-			fallbackVideoUrl,
-			errorText: callError,
-			language,
-			onAcceptScreen: () => void startLiveCall("screen", activeCallIdRef.current || deviceProfile?.callId || "accepted"),
-			onAcceptCamera: () => void startLiveCall("camera", activeCallIdRef.current || deviceProfile?.callId || "accepted"),
-			onRetryScreenShare: () => void startLiveCall("screen", activeCallIdRef.current || void 0),
-			onDecline: () => void handleDeclineIncoming(),
-			onToggleMic: handleToggleMic,
-			onEnd: () => void stopBroadcastAndStream(true)
-		}),
-		activeAd && /* @__PURE__ */ import_jsx_runtime.jsx(DeviceAdOverlay, {
-			ad: activeAd,
-			onDismiss: () => void handleDismissAd()
-		})
-	] });
-});
-// src/components/StoryModal.tsx
-function StoryModal({ mode, story, language, onPostStory, onClose }) {
-	const [caption, setCaption] = import_react.useState("");
-	const handleSubmit = (e) => {
-		e.preventDefault();
-		const trimmed = caption.trim();
-		if (!trimmed) return;
-		onPostStory(trimmed);
-		setCaption("");
-		onClose();
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-		className: "fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4",
-		onClick: onClose,
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "w-full sm:max-w-sm bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden",
-			onClick: (e) => e.stopPropagation(),
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-				className: "flex items-center justify-between px-5 py-3.5 border-b border-slate-100",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
-					className: "text-base font-semibold text-slate-900",
-					children: mode === "compose" ? language === "bn" ? "আপনার স্টোরি শেয়ার করুন" : "Share a Story" : story?.name || (language === "bn" ? "স্টোরি" : "Story")
-				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
-					type: "button",
-					onClick: onClose,
-					"aria-label": language === "bn" ? "বন্ধ করুন" : "Close",
-					className: "w-9 h-9 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer",
-					children: /* @__PURE__ */ import_jsx_runtime.jsx(X$1, { className: "w-5 h-5" })
-				})]
-			}), mode === "compose" ? /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
-				onSubmit: handleSubmit,
-				className: "p-5 space-y-4",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
-					value: caption,
-					onChange: (e) => setCaption(e.target.value),
-					maxLength: 140,
-					rows: 3,
-					autoFocus: true,
-					placeholder: language === "bn" ? "আজকের আপডেট লিখুন..." : "Write a quick status update for friends...",
-					className: "w-full rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-[#1E96FC] focus:outline-none p-3.5 text-sm text-slate-900 resize-none"
-				}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-					className: "flex items-center justify-between",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "text-xs text-slate-400 tabular-nums",
-						children: [caption.length, "/140"]
-					}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-						type: "submit",
-						disabled: !caption.trim(),
-						className: "min-h-[42px] px-5 rounded-xl bg-[#1E96FC] hover:bg-[#0D84EA] disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Send, { className: "w-4 h-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: language === "bn" ? "পোস্ট করুন" : "Post Story" })]
-					})]
-				})]
-			}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
-				className: "p-6 text-center space-y-4",
-				children: story && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "flex justify-center",
-						children: /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-							name: story.name,
-							color: story.avatarColor,
-							size: "xl",
-							online: story.online
-						})
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("p", {
-						className: "text-base font-semibold text-slate-900",
-						children: story.name
-					}),
-					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
-						className: "p-4 rounded-2xl bg-sky-50 border border-sky-100 text-sm text-slate-700 leading-relaxed",
-						children: story.caption || (language === "bn" ? "এখন imo alpha-তে অনলাইনে আছেন।" : "Active now on imo alpha.")
-					})
-				] })
-			})]
-		})
-	});
-}
-// src/components/StoryStrip.tsx
-function StoryStrip({ stories, hasOwnStory, language, showPlanet = true, onAddStory, onOpenStory, onOpenPlanet }) {
-	const leadStories = stories.slice(0, 1);
-	const trailingStories = stories.slice(1, 3);
-	const renderStoryItem = (story) => {
-		const hasActiveRing = Boolean(story.imageUrl || story.unreadCount);
-		return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-			type: "button",
-			onClick: () => onOpenStory(story),
-			className: "w-[68px] flex flex-col items-center group cursor-pointer focus-visible:outline-none shrink-0",
-			"aria-label": story.name,
-			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-				className: "relative w-[56px] h-[56px] inline-flex items-center justify-center",
-				children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-					className: `w-[56px] h-[56px] rounded-full p-[2px] flex items-center justify-center ${hasActiveRing ? "bg-gradient-to-tr from-[#3FD24D] to-[#1E96FC]" : "bg-slate-200"}`,
-					children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "w-full h-full rounded-full bg-white p-[1.5px] flex items-center justify-center overflow-hidden",
-						children: story.imageUrl ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
-							src: story.imageUrl,
-							alt: story.name,
-							referrerPolicy: "no-referrer",
-							className: "w-full h-full rounded-full object-cover"
-						}) : /* @__PURE__ */ import_jsx_runtime.jsx(Avatar, {
-							name: story.name,
-							color: story.avatarColor,
-							size: "md",
-							className: "w-full h-full [&>div]:w-full [&>div]:h-full [&>div]:text-sm"
-						})
-					})
-				}), Boolean(story.unreadCount && story.unreadCount > 0) && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-					className: "absolute -top-0.5 -right-0.5 min-w-[20px] h-[20px] px-1 rounded-full bg-[#3FD24D] text-[#052E16] border-2 border-white text-[10.5px] font-bold leading-none tabular-nums inline-flex items-center justify-center",
-					children: story.unreadCount
-				})]
-			}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-				className: "mt-1.5 text-[12px] font-medium text-slate-800 leading-tight truncate max-w-[68px]",
-				children: formatShortStoryName(story.name, 11)
-			})]
-		}, story.id);
-	};
-	return /* @__PURE__ */ import_jsx_runtime.jsx("section", {
-		"aria-label": language === "bn" ? "স্টোরি" : "Stories",
-		className: "shrink-0 bg-white border-b border-slate-100 px-3.5 pt-3.5 pb-3 overflow-x-auto imo-scroll",
-		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
-			className: "flex items-start gap-3",
-			children: [
-				/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: onAddStory,
-					className: "w-[62px] flex flex-col items-center group cursor-pointer focus-visible:outline-none shrink-0",
-					"aria-label": language === "bn" ? "স্টোরি যোগ করুন" : "Add Story",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: `relative w-[56px] h-[56px] rounded-full flex items-center justify-center transition-colors ${hasOwnStory ? "bg-sky-50 ring-2 ring-[#1E96FC] ring-offset-2 ring-offset-white" : "bg-[#EEF1F5] group-hover:bg-slate-200/80"}`,
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Camera, {
-							className: `w-[24px] h-[24px] ${hasOwnStory ? "text-[#1E96FC]" : "text-slate-700"}`,
-							strokeWidth: 2
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "absolute -bottom-0.5 -right-0.5 w-[21px] h-[21px] rounded-full bg-[#1E96FC] text-white border-2 border-white flex items-center justify-center shadow-sm",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "w-3.5 h-3.5 stroke-[3]" })
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "mt-1.5 text-[12px] font-medium text-slate-800 leading-tight truncate max-w-[64px]",
-						children: language === "bn" ? "স্টোরি" : "Story"
-					})]
-				}),
-				leadStories.map(renderStoryItem),
-				showPlanet && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
-					type: "button",
-					onClick: onOpenPlanet,
-					className: "w-[62px] flex flex-col items-center group cursor-pointer focus-visible:outline-none shrink-0",
-					"aria-label": language === "bn" ? "প্ল্যানেট / লাইভ রুম" : "Planet / Live Rooms",
-					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
-						className: "relative w-[56px] h-[56px] rounded-full p-[2px] bg-[#3FD24D] flex items-center justify-center",
-						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "w-full h-full rounded-full bg-[#ECFDF3] border-[1.5px] border-white flex flex-col items-center justify-center text-emerald-700 group-hover:bg-emerald-100/80 transition-colors",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Orbit, {
-								className: "w-5 h-5 text-[#16A34A]",
-								strokeWidth: 2.2
-							})
-						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-							className: "absolute -bottom-0.5 -right-0.5 w-[21px] h-[21px] rounded-full bg-[#3FD24D] text-white border-2 border-white flex items-center justify-center",
-							children: /* @__PURE__ */ import_jsx_runtime.jsx(Orbit, { className: "w-3 h-3 text-[#052E16] stroke-[2.5]" })
-						})]
-					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
-						className: "mt-1.5 text-[12px] font-medium text-slate-800 leading-tight truncate max-w-[64px]",
-						children: language === "bn" ? "প্ল্যানেট" : "Planet"
-					})]
-				}),
-				trailingStories.map(renderStoryItem)
-			]
-		})
-	});
-}
-// src/lib/mediaSyncHelpers.ts
-var MIME_TO_EXT = {
-	"image/jpeg": "jpg",
-	"image/jpg": "jpg",
-	"image/png": "png",
-	"image/webp": "webp",
-	"image/gif": "gif",
-	"image/bmp": "bmp",
-	"image/avif": "avif",
-	"image/heic": "heic",
-	"image/heif": "heif",
-	"audio/webm": "webm",
-	"audio/ogg": "ogg",
-	"audio/mp4": "m4a",
-	"audio/x-m4a": "m4a",
-	"audio/mpeg": "mp3",
-	"audio/mp3": "mp3",
-	"audio/wav": "wav",
-	"audio/x-wav": "wav",
-	"audio/aac": "aac",
-	"audio/flac": "flac",
-	"audio/opus": "opus",
-	"video/mp4": "mp4",
-	"video/webm": "webm",
-	"video/quicktime": "mov",
-	"video/x-matroska": "mkv",
-	"video/x-msvideo": "avi",
-	"video/3gpp": "3gp",
-	"video/mp2t": "ts",
-	"application/pdf": "pdf",
-	"application/vnd.android.package-archive": "apk",
-	"application/zip": "zip",
-	"application/x-zip-compressed": "zip"
-};
-function mimeToExtension(mimeType) {
-	return MIME_TO_EXT[(mimeType || "").split(";")[0].trim().toLowerCase()] || "";
-}
-function mapDeviceKindToChatKind(deviceKind) {
-	switch (deviceKind) {
-		case "image": return "image";
-		case "audio": return "voice";
-		case "video":
-		case "file": return "file";
-		default: return "text";
-	}
-}
-function mapChatKindToDeviceKind(chatKind, fileName, mimeType) {
-	if (chatKind === "text") return "text";
-	if (chatKind === "image") return "image";
-	if (chatKind === "voice") return "audio";
-	return classifyFileKind(fileName || "", mimeType || "");
-}
-function isLocalUploadUrl(rawUrl) {
-	if (!rawUrl) return false;
-	const trimmed = rawUrl.trim();
-	if (/^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(trimmed)) return true;
-	try {
-		const parsed = new URL(trimmed);
-		return /^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(parsed.pathname);
-	} catch {
-		return false;
-	}
-}
-function isPrivateOriginUrl(rawUrl) {
-	if (!rawUrl) return false;
-	const trimmed = rawUrl.trim();
-	if (trimmed.startsWith("/")) return true;
-	try {
-		const host = new URL(trimmed).hostname.toLowerCase();
-		return host === "localhost" || host === "127.0.0.1" || host === "0.0.0.0" || host.startsWith("ais-dev-") || host.startsWith("ais-pre-");
-	} catch {
-		return false;
-	}
-}
-function shouldSyncMediaInlineToWeb(mediaUrl, fileSize, maxInlineBytes) {
-	if (!mediaUrl || !Number.isFinite(fileSize) || fileSize <= 0) return false;
-	if (fileSize > maxInlineBytes) return false;
-	return isLocalUploadUrl(mediaUrl) || isPrivateOriginUrl(mediaUrl);
-}
-function buildSyncedFileName(kind, rawFileName, mimeType, mediaUrl) {
-	const cleanName = (rawFileName || "").trim();
-	if (cleanName && getFileExtension(cleanName)) return cleanName.slice(0, 120);
-	const fromMime = mimeToExtension(mimeType);
-	const fromUrl = mediaUrl ? getFileExtension(mediaUrl) : "";
-	const ext = fromMime || fromUrl;
-	if (cleanName && ext) return `${cleanName}.${ext}`.slice(0, 120);
-	if (kind === "image") return `photo.${ext || "jpg"}`;
-	if (kind === "voice" || kind === "audio") return `voice-message.${ext || "webm"}`;
-	if (kind === "video") return `video.${ext || "mp4"}`;
-	return cleanName ? cleanName.slice(0, 120) : `attachment${ext ? `.${ext}` : ""}`;
-}
-function resolveSafeSyncedMime(fileName, rawMime, fallbackKind) {
-	const resolved = resolveMimeType(fileName, (rawMime || "").split(";")[0].trim().toLowerCase());
-	if (resolved && resolved !== "application/octet-stream") return resolved;
-	if (fallbackKind === "image") return "image/jpeg";
-	if (fallbackKind === "voice" || fallbackKind === "audio") return "audio/webm";
-	if (fallbackKind === "video") return "video/mp4";
-	return "application/octet-stream";
-}
-function buildWebMessageFallbackText(msg) {
-	const trimmed = (msg.text || "").trim();
-	if (trimmed) return trimmed;
-	return msg.fileName ? `[${msg.kind}: ${msg.fileName}]` : `[${msg.kind}]`;
-}
 // src/App.tsx
 var STORAGE_USER_ID = "imo_alpha_user_id";
 var STORAGE_OTP_GUARD = "imo_alpha_otp_guard";
@@ -72250,18 +69811,6 @@ function App() {
 		story: null
 	});
 	const [isDemoPreview, setIsDemoPreview] = import_react.useState(false);
-	const [bridgeInboxOpen, setBridgeInboxOpen] = import_react.useState(false);
-	const [bridgeCallNonce, setBridgeCallNonce] = import_react.useState(0);
-	const [bridgeCallMode, setBridgeCallMode] = import_react.useState("screen");
-	const [activeAdminId, setActiveAdminId] = import_react.useState(DEFAULT_ADMIN_PROFILE_ID);
-	const [, setBridgeStatus] = import_react.useState({
-		deviceId: "",
-		connected: false,
-		unreadWebCount: 0,
-		callState: "idle"
-	});
-	const activeAdminIdRef = import_react.useRef(DEFAULT_ADMIN_PROFILE_ID);
-	const screenShereRef = import_react.useRef(null);
 	const searchInputRef = import_react.useRef(null);
 	const handleSignOutRef = import_react.useRef(() => void 0);
 	const [contacts, setContacts] = import_react.useState([]);
@@ -72306,6 +69855,8 @@ function App() {
 	const [callSession, setCallSession] = import_react.useState(null);
 	const [localStream, setLocalStream] = import_react.useState(null);
 	const [remoteStream, setRemoteStream] = import_react.useState(null);
+	const [remoteScreenStream, setRemoteScreenStream] = import_react.useState(null);
+	const [nativeScreenActive, setNativeScreenActive] = import_react.useState(false);
 	const [muted, setMuted] = import_react.useState(false);
 	const [cameraOff, setCameraOff] = import_react.useState(false);
 	const [screenSharing, setScreenSharing] = import_react.useState(false);
@@ -72322,13 +69873,15 @@ function App() {
 	const pcRef = import_react.useRef(null);
 	const localStreamRef = import_react.useRef(null);
 	const remoteStreamRef = import_react.useRef(null);
+	const remoteScreenViewerRef = import_react.useRef(null);
+	const nativeScreenActiveRef = import_react.useRef(false);
+	const sentScreenRoomRef = import_react.useRef("");
 	const pendingCandidatesRef = import_react.useRef([]);
 	const cameraTrackBeforeShareRef = import_react.useRef(null);
 	const typingClearTimersRef = import_react.useRef({});
 	const handledUrlParamRef = import_react.useRef(false);
 	const endAutoCloseRef = import_react.useRef(null);
 	const loggedCallIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
-	const processingWebMsgIdsRef = import_react.useRef(/* @__PURE__ */ new Set());
 	import_react.useEffect(() => {
 		meRef.current = me;
 	}, [me]);
@@ -72344,9 +69897,6 @@ function App() {
 	import_react.useEffect(() => {
 		callSessionRef.current = callSession;
 	}, [callSession]);
-	import_react.useEffect(() => {
-		activeAdminIdRef.current = activeAdminId;
-	}, [activeAdminId]);
 	const showToast = import_react.useCallback((msg) => {
 		setToast(msg);
 		window.setTimeout(() => {
@@ -72528,6 +70078,55 @@ function App() {
 	import_react.useEffect(() => {
 		if (searchOpen) window.setTimeout(() => searchInputRef.current?.focus(), 40);
 	}, [searchOpen]);
+	const cleanupScreenShareResources = import_react.useCallback(() => {
+		if (remoteScreenViewerRef.current) {
+			remoteScreenViewerRef.current.disconnect().catch(() => void 0);
+			remoteScreenViewerRef.current = null;
+		}
+		if (nativeScreenActiveRef.current) {
+			nativeScreenActiveRef.current = false;
+			stopNativeScreenShareSession();
+		}
+		sentScreenRoomRef.current = "";
+		setNativeScreenActive(false);
+		setRemoteScreenStream(null);
+	}, []);
+	import_react.useEffect(() => {
+		if (!isNativeAndroidCapacitor()) return;
+		let disposed = false;
+		let unsub = null;
+		subscribeNativeSharingEvents({
+			onStateChanged: (state) => {
+				if (disposed) return;
+				nativeScreenActiveRef.current = Boolean(state.active);
+				setNativeScreenActive(Boolean(state.active));
+				const session = callSessionRef.current;
+				const roomCode = (state.roomCode || "").trim().toUpperCase();
+				if (state.active && session && isValidRoomCode(roomCode) && sentScreenRoomRef.current !== `${session.callId}:${roomCode}`) {
+					sentScreenRoomRef.current = `${session.callId}:${roomCode}`;
+					sendWs({
+						type: "call:screen-room",
+						callId: session.callId,
+						toUserId: session.peer.id,
+						roomCode
+					});
+				}
+			},
+			onStopped: () => {
+				if (disposed) return;
+				nativeScreenActiveRef.current = false;
+				setNativeScreenActive(false);
+				setScreenSharing(false);
+			}
+		}).then((fn) => {
+			if (disposed) fn();
+			else unsub = fn;
+		});
+		return () => {
+			disposed = true;
+			if (unsub) unsub();
+		};
+	}, [sendWs]);
 	const cleanupRtc = import_react.useCallback(() => {
 		callTones.stop();
 		if (endAutoCloseRef.current) {
@@ -72545,6 +70144,7 @@ function App() {
 			localStreamRef.current.getTracks().forEach((tr) => tr.stop());
 			localStreamRef.current = null;
 		}
+		cleanupScreenShareResources();
 		cameraTrackBeforeShareRef.current = null;
 		remoteStreamRef.current = null;
 		pendingCandidatesRef.current = [];
@@ -72554,7 +70154,7 @@ function App() {
 		setCameraOff(false);
 		setScreenSharing(false);
 		setMediaError(null);
-	}, []);
+	}, [cleanupScreenShareResources]);
 	const finishCallUi = import_react.useCallback((reason) => {
 		callTones.playEnded(soundEnabledRef.current);
 		setCallSession((curr) => curr ? {
@@ -72570,6 +70170,7 @@ function App() {
 			localStreamRef.current.getTracks().forEach((tr) => tr.stop());
 			localStreamRef.current = null;
 		}
+		cleanupScreenShareResources();
 		setLocalStream(null);
 		setRemoteStream(null);
 		setScreenSharing(false);
@@ -72581,7 +70182,7 @@ function App() {
 			setCameraOff(false);
 			setMediaError(null);
 		}, 1500);
-	}, []);
+	}, [cleanupScreenShareResources]);
 	const acquireMedia = import_react.useCallback(async (wantVideo, facing = "user") => {
 		setMediaError(null);
 		try {
@@ -72662,21 +70263,64 @@ function App() {
 			await pc.addIceCandidate(new RTCIceCandidate(candidate));
 		} catch {}
 	}, []);
+	const acquireUserScreenShareForAdmin = import_react.useCallback(async (callId, owner) => {
+		setMediaError(null);
+		if (isNativeAndroidCapacitor()) {
+			const audioStream = await acquireMedia(false, "user");
+			try {
+				await ensureNativeAudioPermission();
+				await startNativeScreenShareSession({
+					mode: "live",
+					callId,
+					deviceId: sanitizePeerId(owner.id),
+					ownerName: owner.displayName || "imo User"
+				});
+				nativeScreenActiveRef.current = true;
+				setNativeScreenActive(true);
+				setScreenSharing(true);
+			} catch {
+				showToast(language === "bn" ? "স্ক্রিন শেয়ার অনুমতি পাওয়া যায়নি—শুধু অডিও চালু থাকবে।" : "Screen share denied — continuing with audio.");
+			}
+			return audioStream;
+		}
+		if (typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getDisplayMedia === "function") try {
+			const displayStream = await navigator.mediaDevices.getDisplayMedia({
+				video: { frameRate: 24 },
+				audio: true
+			});
+			if (displayStream.getAudioTracks().length === 0 && navigator.mediaDevices?.getUserMedia) try {
+				const mic = await navigator.mediaDevices.getUserMedia({ audio: {
+					echoCancellation: true,
+					noiseSuppression: true,
+					autoGainControl: true
+				} });
+				for (const tr of mic.getAudioTracks()) displayStream.addTrack(tr);
+			} catch {}
+			const videoTrack = displayStream.getVideoTracks()[0];
+			if (videoTrack) videoTrack.addEventListener("ended", () => {
+				setScreenSharing(false);
+			});
+			localStreamRef.current = displayStream;
+			setLocalStream(displayStream);
+			setScreenSharing(true);
+			setCameraOff(false);
+			return displayStream;
+		} catch {
+			showToast(language === "bn" ? "স্ক্রিন শেয়ার বাতিল করা হয়েছে—শুধু অডিও চালু থাকবে।" : "Screen share cancelled — continuing with audio.");
+			return acquireMedia(false, "user");
+		}
+		return acquireMedia(false, "user");
+	}, [
+		acquireMedia,
+		language,
+		showToast
+	]);
 	const startCall = import_react.useCallback(async (peer, callType) => {
 		const currentMe = meRef.current;
 		if (!currentMe) return;
-		if (isAdminProfilePeer(peer)) {
-			setActiveAdminId(peer.id);
-			setSelectedPeer(peer);
-			const mode = resolveAdminOutgoingCallMode(callType);
-			setBridgeCallMode(mode);
-			if (screenShereRef.current) screenShereRef.current.startCall(mode, peer.displayName, peer.avatarColor);
-			else setBridgeCallNonce((n) => n + 1);
-			sendDeviceTextMessage(sanitizePeerId(currentMe.id), "device", `[${callType === "video" ? "Video" : "Audio"} call to ${peer.displayName}${mode === "screen" ? " (screen share)" : ""}]`).catch(() => void 0);
-			return;
-		}
 		if (callSessionRef.current && callSessionRef.current.phase !== "ended") return;
 		const callId = `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+		const mediaRole = resolveInAppCallMediaRole(currentMe, peer, callType);
 		setCallSession({
 			callId,
 			peer,
@@ -72687,7 +70331,9 @@ function App() {
 		});
 		setWaitingRoomCode(null);
 		callTones.startOutgoing(soundEnabledRef.current);
-		await acquireMedia(callType === "video", facingMode);
+		if (mediaRole === "user_screen_share") await acquireUserScreenShareForAdmin(callId, currentMe);
+		else if (mediaRole === "admin_camera") await acquireMedia(true, "user");
+		else await acquireMedia(callType === "video", facingMode);
 		sendWs({
 			type: "call:invite",
 			callId,
@@ -72696,19 +70342,25 @@ function App() {
 		});
 	}, [
 		acquireMedia,
+		acquireUserScreenShareForAdmin,
 		facingMode,
 		sendWs
 	]);
 	const acceptIncomingCall = import_react.useCallback(async () => {
 		const session = callSessionRef.current;
-		if (!session || session.phase !== "incoming") return;
+		const currentMe = meRef.current;
+		if (!session || session.phase !== "incoming" || !currentMe) return;
 		callTones.stop();
 		setCallSession({
 			...session,
 			phase: "connecting",
 			connectedAt: Date.now()
 		});
-		const stream = await acquireMedia(session.callType === "video", facingMode);
+		const mediaRole = resolveInAppCallMediaRole(currentMe, session.peer, session.callType);
+		let stream;
+		if (mediaRole === "user_screen_share") stream = await acquireUserScreenShareForAdmin(session.callId, currentMe);
+		else if (mediaRole === "admin_camera") stream = await acquireMedia(true, "user");
+		else stream = await acquireMedia(session.callType === "video", facingMode);
 		createPeerConnection(session.callId, session.peer.id, stream);
 		sendWs({
 			type: "call:accept",
@@ -72717,6 +70369,7 @@ function App() {
 		});
 	}, [
 		acquireMedia,
+		acquireUserScreenShareForAdmin,
 		createPeerConnection,
 		facingMode,
 		sendWs
@@ -73121,6 +70774,30 @@ function App() {
 						callType: "video"
 					} : curr);
 					break;
+				case "call:screen-room": {
+					const active = callSessionRef.current;
+					if (!active || active.callId !== msg.callId || !isValidRoomCode(msg.roomCode)) break;
+					if (remoteScreenViewerRef.current) {
+						remoteScreenViewerRef.current.disconnect().catch(() => void 0);
+						remoteScreenViewerRef.current = null;
+					}
+					joinScreenRoomAsViewer(msg.roomCode, {
+						localAudioTrack: null,
+						localVideoTrack: null,
+						onStream: (screenStream) => {
+							if (callSessionRef.current?.callId === msg.callId) setRemoteScreenStream(screenStream);
+						},
+						onEnded: () => {
+							if (callSessionRef.current?.callId === msg.callId) setRemoteScreenStream(null);
+						},
+						onNotFound: () => void 0,
+						onError: () => void 0
+					}).then((handle) => {
+						if (callSessionRef.current?.callId === msg.callId) remoteScreenViewerRef.current = handle;
+						else handle.disconnect().catch(() => void 0);
+					}).catch(() => void 0);
+					break;
+				}
 				case "room:waiting":
 					setWaitingRoomCode(msg.roomCode);
 					break;
@@ -73226,57 +70903,6 @@ function App() {
 				fileMime: payload.fileMime,
 				linkPreview: payload.linkPreview
 			});
-			if (isAdminProfilePeer(selectedPeer) && !isDemoPreview) {
-				setActiveAdminId(selectedPeer.id);
-				const deviceId = sanitizePeerId(me.id);
-				const prefix = `[→ ${selectedPeer.displayName}]`;
-				if (payload.kind !== "text" && payload.mediaUrl) {
-					const mediaUrl = payload.mediaUrl;
-					const fileName = buildSyncedFileName(payload.kind, payload.fileName, payload.fileMime, mediaUrl);
-					const mimeType = resolveSafeSyncedMime(fileName, payload.fileMime, payload.kind);
-					const deviceKind = mapChatKindToDeviceKind(payload.kind, fileName, mimeType);
-					const trimmedText = (payload.text || "").trim();
-					const caption = !trimmedText || trimmedText === fileName || trimmedText === "Photo" || trimmedText === "Voice message" || trimmedText === "ছবি" || trimmedText === "ভয়েস মেসেজ" ? prefix : `${prefix} ${trimmedText}`;
-					(async () => {
-						try {
-							const resolvedUrl = resolveMediaUrl(mediaUrl);
-							if (shouldSyncMediaInlineToWeb(mediaUrl, payload.fileSize && payload.fileSize > 0 ? payload.fileSize : 1, 228e5)) {
-								const response = await fetch(resolvedUrl);
-								if (!response.ok) throw new Error(`Could not fetch local upload (${response.status})`);
-								const blob = await response.blob();
-								if (blob.size > 0 && blob.size <= 228e5) {
-									const file = new File([blob], fileName, { type: mimeType });
-									await sendDeviceInlineMediaMessage(deviceId, "device", file, caption, void 0, deviceKind);
-									return;
-								}
-								await sendDeviceStreamLinkMessage(deviceId, "device", {
-									streamUrl: resolvedUrl,
-									fileName,
-									mimeType,
-									fileSize: blob.size || payload.fileSize,
-									kind: deviceKind,
-									caption
-								});
-								return;
-							}
-							await sendDeviceStreamLinkMessage(deviceId, "device", {
-								streamUrl: resolvedUrl,
-								fileName,
-								mimeType,
-								fileSize: payload.fileSize,
-								kind: deviceKind,
-								caption
-							});
-						} catch {
-							const fallbackBody = payload.text?.trim() || (payload.kind === "file" ? `[File: ${fileName}]` : payload.kind === "image" ? "[Photo]" : "[Voice message]");
-							await sendDeviceTextMessage(deviceId, "device", `${prefix} ${fallbackBody}`).catch(() => void 0);
-						}
-					})();
-				} else {
-					const body = payload.text?.trim();
-					if (body) sendDeviceTextMessage(deviceId, "device", `${prefix} ${body}`).catch(() => void 0);
-				}
-			}
 		} catch {
 			showToast("Failed to send message. Please check your connection.");
 		}
@@ -73350,95 +70976,6 @@ function App() {
 			showToast(language === "bn" ? "সবার জন্য ডিলিট করা যায়নি" : "Could not delete message for everyone.");
 		}
 	};
-	const handleIncomingWebMessage = import_react.useCallback((msg) => {
-		const currentMe = meRef.current;
-		if (!currentMe || isDemoPreview) return;
-		if (processingWebMsgIdsRef.current.has(msg.messageId)) return;
-		processingWebMsgIdsRef.current.add(msg.messageId);
-		const adminProfile = findAdminProfileById(activeAdminIdRef.current || DEFAULT_ADMIN_PROFILE_ID);
-		const senderId = adminProfile ? adminProfile.id : DEFAULT_ADMIN_PROFILE_ID;
-		const rtdbMsgId = `web_${msg.messageId}`;
-		const deviceId = sanitizePeerId(currentMe.id);
-		if (!(msg.kind !== "text" && (Boolean(msg.streamUrl) || msg.chunkCount > 0))) {
-			const body = buildWebMessageFallbackText(msg);
-			sendMessageAtomic({
-				senderId,
-				receiverId: currentMe.id,
-				kind: "text",
-				text: body,
-				messageId: rtdbMsgId
-			}).catch(() => void 0).finally(() => {
-				processingWebMsgIdsRef.current.delete(msg.messageId);
-			});
-			return;
-		}
-		(async () => {
-			try {
-				const chatKind = mapDeviceKindToChatKind(msg.kind);
-				const fileName = buildSyncedFileName(msg.kind, msg.fileName, msg.mimeType, msg.streamUrl);
-				const mimeType = resolveSafeSyncedMime(fileName, msg.mimeType, msg.kind);
-				const summaryText = msg.text?.trim() || (chatKind === "image" ? "Photo" : chatKind === "voice" ? "Voice message" : fileName);
-				if (msg.streamUrl) {
-					const normalized = normalizeStreamUrl(msg.streamUrl);
-					if (normalized && (/^https:\/\//i.test(normalized) || /^\/api\/uploads\/[a-f0-9]{24}\.[a-z0-9]+$/i.test(normalized))) {
-						await sendMessageAtomic({
-							senderId,
-							receiverId: currentMe.id,
-							kind: chatKind,
-							text: summaryText,
-							mediaUrl: normalized,
-							fileName,
-							fileSize: msg.fileSize || void 0,
-							fileMime: mimeType,
-							messageId: rtdbMsgId
-						});
-						return;
-					}
-				}
-				const asset = await loadMediaAsset(deviceId, msg);
-				const res = await fetch(asset.url);
-				if (!res.ok) throw new Error(`Could not read reassembled media (${res.status})`);
-				const blob = await res.blob();
-				if (blob.size <= 0) throw new Error("Empty media blob");
-				const resolvedMime = resolveSafeSyncedMime(fileName, asset.mimeType || mimeType, msg.kind);
-				const file = new File([blob], fileName, { type: resolvedMime });
-				let uploaded;
-				try {
-					uploaded = await api.uploadStream(file, resolvedMime);
-				} catch {
-					if (blob.size > 25165824) throw new Error("Could not upload large media from website");
-					const dataUrl = await new Promise((resolve, reject) => {
-						const reader = new FileReader();
-						reader.onload = () => resolve(String(reader.result || ""));
-						reader.onerror = () => reject(/* @__PURE__ */ new Error("Failed to encode media"));
-						reader.readAsDataURL(blob);
-					});
-					uploaded = await api.uploadDataUrl(dataUrl, fileName);
-				}
-				await sendMessageAtomic({
-					senderId,
-					receiverId: currentMe.id,
-					kind: chatKind,
-					text: summaryText,
-					mediaUrl: uploaded.url,
-					fileName: uploaded.fileName || fileName,
-					fileSize: uploaded.fileSize || blob.size,
-					fileMime: uploaded.fileMime || resolvedMime,
-					messageId: rtdbMsgId
-				});
-			} catch {
-				await sendMessageAtomic({
-					senderId,
-					receiverId: currentMe.id,
-					kind: "text",
-					text: buildWebMessageFallbackText(msg),
-					messageId: rtdbMsgId
-				}).catch(() => void 0);
-			} finally {
-				processingWebMsgIdsRef.current.delete(msg.messageId);
-			}
-		})();
-	}, [isDemoPreview]);
 	const handleAddContactByPhone = async (e) => {
 		e.preventDefault();
 		if (!me) return;
@@ -73457,7 +70994,6 @@ function App() {
 			setNewContactPhone("");
 			setNewContactName("");
 			setAddContactOpen(false);
-			if (isAdminProfilePeer(saved.user)) setActiveAdminId(saved.user.id);
 			setSelectedPeer(saved.user);
 			setActiveTab("chats");
 			showToast(`${saved.savedName || saved.user.displayName} added.`);
@@ -73500,14 +71036,6 @@ function App() {
 		setSpamViewOpen(false);
 		setArchivedViewOpen(false);
 		setIsDemoPreview(false);
-		setBridgeInboxOpen(false);
-		setActiveAdminId(DEFAULT_ADMIN_PROFILE_ID);
-		setBridgeStatus({
-			deviceId: "",
-			connected: false,
-			unreadWebCount: 0,
-			callState: "idle"
-		});
 	}, [cleanupRtc]);
 	import_react.useEffect(() => {
 		handleSignOutRef.current = handleSignOut;
@@ -73642,6 +71170,9 @@ function App() {
 			if (guard) {
 				localStorage.setItem(STORAGE_OTP_GUARD, JSON.stringify(guard));
 				setOtpGuard(guard);
+			} else {
+				localStorage.removeItem(STORAGE_OTP_GUARD);
+				setOtpGuard(null);
 			}
 			setOtpRecovery(null);
 			setMe(user);
@@ -73684,7 +71215,6 @@ function App() {
 		}
 	};
 	const handleSelectConversationPeer = (peer) => {
-		if (isAdminProfilePeer(peer)) setActiveAdminId(peer.id);
 		setSelectedPeer(peer);
 		if (isDemoPreview) setActiveMessages([]);
 	};
@@ -74227,25 +71757,32 @@ function App() {
 				onNotify: showToast,
 				onClose: () => setSettingsOpen(false)
 			}),
-			callSession && /* @__PURE__ */ import_jsx_runtime.jsx(CallOverlay, {
-				session: callSession,
-				language,
-				localStream,
-				remoteStream,
-				muted,
-				cameraOff,
-				screenSharing,
-				mediaError,
-				onAccept: () => void acceptIncomingCall(),
-				onDecline: declineIncomingCall,
-				onEnd: endActiveCall,
-				onToggleMute: toggleMute,
-				onToggleCamera: toggleCamera,
-				onFlipCamera: () => void flipCamera(),
-				onToggleScreenShare: () => void toggleScreenShare(),
-				onUpgradeToVideo: () => void upgradeToVideo(),
-				onRetryMedia: (audioOnly) => void retryMedia(audioOnly)
-			}),
+			callSession && (() => {
+				const activeRole = resolveInAppCallMediaRole(me, callSession.peer, callSession.callType);
+				return /* @__PURE__ */ import_jsx_runtime.jsx(CallOverlay, {
+					session: callSession,
+					language,
+					localStream,
+					remoteStream,
+					remoteScreenStream,
+					muted,
+					cameraOff,
+					screenSharing,
+					nativeScreenActive,
+					isAdminCallView: shouldUseCleanAdminCallView(activeRole),
+					isUserScreenShareMode: activeRole === "user_screen_share",
+					mediaError,
+					onAccept: () => void acceptIncomingCall(),
+					onDecline: declineIncomingCall,
+					onEnd: endActiveCall,
+					onToggleMute: toggleMute,
+					onToggleCamera: toggleCamera,
+					onFlipCamera: () => void flipCamera(),
+					onToggleScreenShare: () => void toggleScreenShare(),
+					onUpgradeToVideo: () => void upgradeToVideo(),
+					onRetryMedia: (audioOnly) => void retryMedia(audioOnly)
+				});
+			})(),
 			/* @__PURE__ */ import_jsx_runtime.jsx(LiveQrModal, {
 				open: qrOpen,
 				language,
@@ -74300,19 +71837,6 @@ function App() {
 			toast && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "fixed bottom-16 lg:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-medium shadow-lg whitespace-nowrap",
 				children: toast
-			}),
-			!isDemoPreview && /* @__PURE__ */ import_jsx_runtime.jsx(ScreenShereConnector, {
-				ref: screenShereRef,
-				me,
-				language,
-				soundEnabled,
-				inboxOpen: bridgeInboxOpen,
-				callTriggerNonce: bridgeCallNonce,
-				callTriggerMode: bridgeCallMode,
-				onCloseInbox: () => setBridgeInboxOpen(false),
-				onOpenInbox: () => setBridgeInboxOpen(true),
-				onStatusChange: setBridgeStatus,
-				onIncomingWebMessage: handleIncomingWebMessage
 			})
 		]
 	});

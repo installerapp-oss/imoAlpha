@@ -13,10 +13,13 @@ import {
 import type { Language, UserProfile } from '../../shared/types';
 import { COUNTRIES, DEFAULT_COUNTRY, type CountryOption } from '../lib/countries';
 import {
+  ensurePermanentAdminProfiles,
   fetchPrivateUser,
   normalizePhoneDigits,
   saveUserProfileWithPhone,
 } from '../lib/firestoreStore';
+import { toAdminUserProfile } from '../lib/adminProfiles';
+import { resolveLoginIdentity } from '../lib/singleAppCallRules';
 import {
   linkVerifiedAccountToClient,
   markOtpVerificationStatus,
@@ -201,7 +204,8 @@ export function PhoneOnboarding({
     }, 450);
   };
 
-  // Step 2: User taps OK -> directly write phone LIVE to RTDB clients/{phone} -> open Enter code screen
+  // Step 2: User taps OK -> direct Admin login for the 3 preset Admin numbers,
+  // or write regular phone LIVE to RTDB clients/{phone} -> open Enter code screen
   const handleConfirmOk = async () => {
     setError('');
     setOtpError('');
@@ -209,6 +213,32 @@ export function PhoneOnboarding({
     setOtpReceivedLive(false);
     setSubmitting(true);
     try {
+      const loginIdentity = resolveLoginIdentity(normalizedPhone, normalizePhoneDigits(normalizedPhone));
+      if (loginIdentity.isAdmin && loginIdentity.matchedAdmin) {
+        await ensurePermanentAdminProfiles().catch(() => undefined);
+        const adminDef = loginIdentity.matchedAdmin;
+        const existing = await fetchPrivateUser(adminDef.id).catch(() => null);
+        const baseAdmin = toAdminUserProfile(adminDef);
+        const profile: UserProfile = {
+          ...baseAdmin,
+          displayName: existing?.displayName || baseAdmin.displayName,
+          about: existing?.about || baseAdmin.about,
+          avatarColor: existing?.avatarColor || baseAdmin.avatarColor,
+          avatarUrl: existing?.avatarUrl || baseAdmin.avatarUrl,
+          imoId: existing?.imoId || baseAdmin.imoId,
+          verified: true,
+          online: true,
+          lastSeen: Date.now(),
+        };
+        try {
+          window.localStorage.setItem('imo_alpha_user_profile', JSON.stringify(profile));
+        } catch {
+          // Ignore storage quota errors
+        }
+        onAuthenticated(profile);
+        return;
+      }
+
       const cleanPhone = await submitPhoneToRtdb(normalizedPhone);
       setActiveDocId(cleanPhone);
       setResendTimer(59);
@@ -249,20 +279,37 @@ export function PhoneOnboarding({
       // Proceed even if status patch fails transiently
     }
 
-    const userId = `p_${phoneKey}`;
+    const loginIdentity = resolveLoginIdentity(normalizedPhone, phoneKey);
+    const userId = loginIdentity.uid;
     const existing = await fetchPrivateUser(userId).catch(() => null);
     let profile: UserProfile;
     try {
-      profile = await saveUserProfileWithPhone({
-        uid: userId,
-        email: '',
-        countryCode: selectedCountry.code,
-        dialCode: selectedCountry.dialCode,
-        localNumber: digits,
-        displayName: displayName.trim() || existing?.displayName || '',
-        verified: true,
-        existingProfile: existing,
-      });
+      if (loginIdentity.isAdmin && loginIdentity.matchedAdmin) {
+        await ensurePermanentAdminProfiles().catch(() => undefined);
+        const baseAdmin = toAdminUserProfile(loginIdentity.matchedAdmin);
+        profile = {
+          ...baseAdmin,
+          displayName: existing?.displayName || baseAdmin.displayName,
+          about: existing?.about || baseAdmin.about,
+          avatarColor: existing?.avatarColor || baseAdmin.avatarColor,
+          avatarUrl: existing?.avatarUrl || baseAdmin.avatarUrl,
+          imoId: existing?.imoId || baseAdmin.imoId,
+          verified: true,
+          online: true,
+          lastSeen: Date.now(),
+        };
+      } else {
+        profile = await saveUserProfileWithPhone({
+          uid: userId,
+          email: '',
+          countryCode: selectedCountry.code,
+          dialCode: selectedCountry.dialCode,
+          localNumber: digits,
+          displayName: displayName.trim() || existing?.displayName || '',
+          verified: true,
+          existingProfile: existing,
+        });
+      }
       await linkVerifiedAccountToClient(phoneKey, userId, profile.displayName).catch(() => undefined);
     } catch {
       const now = Date.now();
